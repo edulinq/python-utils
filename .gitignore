@@ -16,6 +16,7 @@ out*/
 /test*
 test/
 /test*.*
+!/testdata
 
 # Build
 /bin/

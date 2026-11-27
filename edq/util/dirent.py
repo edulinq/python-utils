@@ -24,14 +24,50 @@ DEFAULT_ENCODING: str = edq.util.constants.DEFAULT_ENCODING
 
 DEPTH_LIMIT: int = 10000
 
-def exists(path: str) -> bool:
+def exists(path: str, follow_symlinks: bool = False) -> bool:
     """
     Check if a path exists.
-    This will transparently call os.path.lexists(),
-    which will include broken links.
+    This will transparently call either os.path.exist() or os.path.lexists() (which will allow broken links).
     """
 
+    if (follow_symlinks):
+        return os.path.exists(path)
+
     return os.path.lexists(path)
+
+# TEST - Make Tests
+def is_dir(path: str, follow_symlinks: bool = False) -> bool:
+    """
+    Check if a path exists and is a dir.
+
+    Links are not followed by default.
+    """
+
+    if (follow_symlinks):
+        return os.path.isdir(path)
+
+    return (os.path.isdir(path) and (not os.path.islink(path)))
+
+# TEST - Make Tests
+def is_file(path: str, follow_symlinks: bool = False) -> bool:
+    """
+    Check if a path exists and is a file.
+
+    Links are not followed by default.
+    """
+
+    if (follow_symlinks):
+        return os.path.isfile(path)
+
+    return (os.path.isfile(path) and (not os.path.islink(path)))
+
+# TEST - Make Tests
+def is_link(path: str) -> bool:
+    """
+    Check if a path exists and is a link.
+    """
+
+    return os.path.islink(path)
 
 def get_temp_path(prefix: str = '', suffix: str = '', rm: bool = True) -> str:
     """
@@ -68,7 +104,7 @@ def mkdir(raw_path: str) -> None:
     (this includes if the directory or parents are links to directories).
     """
 
-    path = os.path.abspath(raw_path)
+    path = normalize_path(raw_path)
 
     if (exists(path)):
         if (os.path.isdir(path)):
@@ -87,7 +123,7 @@ def _check_parent_dirs(raw_path: str) -> None:
     but the error messages are not consistent between POSIX and Windows.
     """
 
-    path = os.path.abspath(raw_path)
+    path = normalize_path(raw_path)
 
     parent_path = path
     for _ in range(DEPTH_LIMIT):
@@ -136,15 +172,15 @@ def move(raw_source: str, raw_dest: str, no_clobber: bool = False) -> None:
     Any existing destination will be removed before moving.
     """
 
-    source = os.path.abspath(raw_source)
-    dest = os.path.abspath(raw_dest)
+    source = normalize_path(raw_source)
+    dest = normalize_path(raw_dest)
 
     if (not exists(source)):
         raise ValueError(f"Source of move does not exist: '{raw_source}'.")
 
     # If dest is a dir, then resolve the path.
     if (os.path.isdir(dest)):
-        dest = os.path.abspath(os.path.join(dest, os.path.basename(source)))
+        dest = normalize_path(os.path.join(dest, os.path.basename(source)))
 
     # Skip if this is self.
     if (same(source, dest)):
@@ -172,8 +208,8 @@ def copy(raw_source: str, raw_dest: str, no_clobber: bool = False) -> None:
     No copy is made if the source and dest refer to the same dirent.
     """
 
-    source = os.path.abspath(raw_source)
-    dest = os.path.abspath(raw_dest)
+    source = normalize_path(raw_source)
+    dest = normalize_path(raw_dest)
 
     if (same(source, dest)):
         return
@@ -220,8 +256,8 @@ def copy_contents(raw_source: str, raw_dest: str, no_clobber: bool = False) -> N
     For a dir, this is equivalent to `mkdir -p dest && cp -r source/* dest`
     """
 
-    source = os.path.abspath(raw_source)
-    dest = os.path.abspath(raw_dest)
+    source = normalize_path(raw_source)
+    dest = normalize_path(raw_dest)
 
     if (same(source, dest)):
         raise ValueError(f"Source and destination of contents copy cannot be the same: '{raw_source}'.")
@@ -249,7 +285,7 @@ def read_file(
     if (encoding is None):
         encoding = DEFAULT_ENCODING
 
-    path = os.path.abspath(raw_path)
+    path = normalize_path(raw_path)
 
     if (not exists(path)):
         raise ValueError(f"Source of read does not exist: '{raw_path}'.")
@@ -278,7 +314,7 @@ def write_file(
     if (encoding is None):
         encoding = DEFAULT_ENCODING
 
-    path = os.path.abspath(raw_path)
+    path = normalize_path(raw_path)
 
     if (exists(path)):
         if (no_clobber):
@@ -301,7 +337,7 @@ def write_file(
 def read_file_bytes(raw_path: str) -> bytes:
     """ Read the contents of a file as bytes. """
 
-    path = os.path.abspath(raw_path)
+    path = normalize_path(raw_path)
 
     if (not exists(path)):
         raise ValueError(f"Source of read bytes does not exist: '{raw_path}'.")
@@ -323,7 +359,7 @@ def write_file_bytes(
     if (isinstance(contents, str)):
         contents = contents.encode(DEFAULT_ENCODING)
 
-    path = os.path.abspath(raw_path)
+    path = normalize_path(raw_path)
 
     if (exists(path)):
         if (no_clobber):
@@ -345,8 +381,8 @@ def contains_path(parent: str, child: str) -> bool:
     if ((parent == '') or (child == '')):
         return False
 
-    parent = os.path.abspath(parent)
-    child = os.path.abspath(child)
+    parent = normalize_path(parent)
+    child = normalize_path(child)
 
     child = os.path.dirname(child)
     for _ in range(DEPTH_LIMIT):
@@ -361,6 +397,66 @@ def contains_path(parent: str, child: str) -> bool:
 
     raise ValueError("Depth limit reached.")
 
+def contains_path_lex(parent: str, child: str) -> bool:
+    """ See contains_path(). """
+
+    return contains_path(parent, child)
+
+# TEST - Use FileSpecs to test.
+def contains_path_or_self(parent: str, path: str, follow_symlinks: bool = False) -> bool:
+    """
+    Return true if the path has the given parent (or is the parent itself).
+    This function will access the disk in addition to lexical comparisons.
+
+    If the suspected parent dir does not actually exist, false will be returned.
+    The suspected child path can have terminal components that do not exist,
+    but a parent must eventually match the suspected parent for true to be returned.
+    This method will recursively walk up the path and its parents to see if they match the suspected parent.
+    """
+
+    parent = normalize_path(parent)
+    path = normalize_path(path)
+
+    if (not exists(parent, follow_symlinks = follow_symlinks)):
+        return False
+
+    # Move up to the child's parent.
+    new_path = os.path.dirname(path)
+
+    # If the path and new path match, then we have hit (and already checked) the root.
+    if (same_dirent(path, new_path)):
+        return False
+
+    return contains_path_or_self(parent, new_path, follow_symlinks = follow_symlinks)
+
+def same_dirent(a: str, b: str, follow_symlinks: bool = False) -> bool:
+    """
+    Check if two paths point to the same dirent.
+
+    If the paths exist, then os.stat() will be used to compare dirents.
+    Otherwise, the paths will be compared lexically.
+    """
+
+    a = normalize_path(a)
+    b = normalize_path(b)
+
+    # An exact lexical match will always represent the same dirents.
+    if (a == b):
+        return True
+
+    a_exists = exists(a)
+    b_exists = exists(b)
+
+    # If neither path exists (and they have already been checked for string equality), then they cannot be the same.
+    if ((not a_exists) and (not b_exists)):
+        return False
+
+    # If only one path exists, they cannot be the same.
+    if (a_exists != b_exists):
+        return False
+
+    return (os.stat(a, follow_symlinks = follow_symlinks) == os.stat(b, follow_symlinks = follow_symlinks))
+
 def hash_file(raw_path: str) -> str:
     """
     Compute the SHA256 hash of the file (see edq.util.hash.sha256_hex()).
@@ -368,7 +464,7 @@ def hash_file(raw_path: str) -> str:
     Directories will raise an exception.
     """
 
-    path = os.path.abspath(raw_path)
+    path = normalize_path(raw_path)
 
     contents: typing.Any = None
 
@@ -391,7 +487,7 @@ def tree(raw_path: str, hash_files: bool = False) -> typing.Dict[str, typing.Uni
     otherwise the value will be None.
     """
 
-    path = os.path.abspath(raw_path)
+    path = normalize_path(raw_path)
 
     if (not exists(path)):
         raise ValueError(f"Target of tree does not exist: '{raw_path}'.")
@@ -417,3 +513,12 @@ def _tree(path: str, hash_files: bool, level: int) -> typing.Union[str, None, ty
         result[child] = _tree(os.path.join(path, child), hash_files, level + 1)
 
     return result
+
+def normalize_path(path: str) -> str:
+    """
+    Normalize a path lexically.
+
+    This will make the path absolute and normalize the case.
+    """
+
+    return os.path.normcase(os.path.abspath(path))

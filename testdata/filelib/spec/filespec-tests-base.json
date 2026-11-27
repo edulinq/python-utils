@@ -1,0 +1,80 @@
+[
+    {
+        "name": "Simple Text File",
+        "specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "abc"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "abc"
+            }
+        ]
+    },
+    {
+        "name": "Empty Dir",
+        "specs": [
+            {
+                "type": "dir",
+                "dest": "test"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "dir",
+                "dest": "test"
+            }
+        ]
+    },
+    {
+        "name": "Subdir - Explicit",
+        "specs": [
+            {
+                "type": "dir",
+                "dest": "a"
+            },
+            {
+                "type": "text",
+                "dest": "a/test.txt",
+                "contents": "abc"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "dir",
+                "dest": "a"
+            },
+            {
+                "type": "text",
+                "dest": "a/test.txt",
+                "contents": "abc"
+            }
+        ]
+    },
+    {
+        "name": "Subdir - Implicit",
+        "specs": [
+            {
+                "type": "text",
+                "dest": "a/test.txt",
+                "contents": "abc"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "dir",
+                "dest": "a"
+            },
+            {
+                "type": "text",
+                "dest": "a/test.txt",
+                "contents": "abc"
+            }
+        ]
+    }
+]

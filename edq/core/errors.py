@@ -30,3 +30,18 @@ class RetryError(UtilsError):
 
 class SerializationError(UtilsError):
     """ An error that occurs during (de)serialization. """
+
+class BadInputError(UtilsError):
+    """ An error that occurs when a user provides bad input. """
+
+class SecurityError(UtilsError):
+    """
+    An error indicating a security event occurred.
+    Authentication failures do not fall into this category.
+    """
+
+class IOError(UtilsError):
+    """ A general IO error. """
+
+class PathNotFoundError(IOError):
+    """ An error because a specific path was not found. """

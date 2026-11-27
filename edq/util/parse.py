@@ -43,3 +43,20 @@ def boolean(raw_text: typing.Union[str, bool]) -> bool:
         return value
 
     raise ValueError(f"Could not convert text to boolean: '{raw_text}'.")
+
+def empty_string_or_null(raw_text: typing.Union[str, None], strip: bool = False) -> typing.Union[str, None]:
+    """
+    If the input string is null or empty (potentially after stripping), return None.
+    Otherwise, return the same (potentially stripped) string.
+    """
+
+    if (raw_text is None):
+        return None
+
+    if (strip):
+        raw_text = raw_text.strip()
+
+    if (len(raw_text) == 0):
+        return None
+
+    return raw_text
