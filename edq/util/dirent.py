@@ -35,7 +35,6 @@ def exists(path: str, follow_symlinks: bool = False) -> bool:
 
     return os.path.lexists(path)
 
-# TEST - Make Tests
 def is_dir(path: str, follow_symlinks: bool = False) -> bool:
     """
     Check if a path exists and is a dir.
@@ -46,9 +45,8 @@ def is_dir(path: str, follow_symlinks: bool = False) -> bool:
     if (follow_symlinks):
         return os.path.isdir(path)
 
-    return (os.path.isdir(path) and (not os.path.islink(path)))
+    return (os.path.isdir(path) and (not is_link(path)))
 
-# TEST - Make Tests
 def is_file(path: str, follow_symlinks: bool = False) -> bool:
     """
     Check if a path exists and is a file.
@@ -59,9 +57,8 @@ def is_file(path: str, follow_symlinks: bool = False) -> bool:
     if (follow_symlinks):
         return os.path.isfile(path)
 
-    return (os.path.isfile(path) and (not os.path.islink(path)))
+    return (os.path.isfile(path) and (not is_link(path)))
 
-# TEST - Make Tests
 def is_link(path: str) -> bool:
     """
     Check if a path exists and is a link.
@@ -107,7 +104,7 @@ def mkdir(raw_path: str) -> None:
     path = normalize_path(raw_path)
 
     if (exists(path)):
-        if (os.path.isdir(path)):
+        if (is_dir(path, follow_symlinks = True)):
             return
 
         raise ValueError(f"Target of mkdir already exists, and is not a dir: '{raw_path}'.")
@@ -134,7 +131,7 @@ def _check_parent_dirs(raw_path: str) -> None:
 
         parent_path = new_parent_path
 
-        if (os.path.exists(parent_path) and (not os.path.isdir(parent_path))):
+        if (exists(parent_path) and (not is_dir(parent_path))):
             raise ValueError(f"Target of mkdir contains parent ('{os.path.basename(parent_path)}') that exists and is not a dir: '{raw_path}'.")
 
     raise ValueError("Depth limit reached.")
@@ -149,9 +146,9 @@ def remove(path: str) -> None:
     if (not exists(path)):
         return
 
-    if (os.path.isfile(path) or os.path.islink(path)):
+    if (is_file(path) or is_link(path)):
         os.remove(path)
-    elif (os.path.isdir(path)):
+    elif (is_dir(path)):
         shutil.rmtree(path)
     else:
         raise ValueError(f"Unknown type of dirent: '{path}'.")
@@ -179,7 +176,7 @@ def move(raw_source: str, raw_dest: str, no_clobber: bool = False) -> None:
         raise ValueError(f"Source of move does not exist: '{raw_source}'.")
 
     # If dest is a dir, then resolve the path.
-    if (os.path.isdir(dest)):
+    if (is_dir(dest)):
         dest = normalize_path(os.path.join(dest, os.path.basename(source)))
 
     # Skip if this is self.
@@ -231,13 +228,13 @@ def copy(raw_source: str, raw_dest: str, no_clobber: bool = False) -> None:
 
     mkdir(os.path.dirname(dest))
 
-    if (os.path.islink(source)):
+    if (is_link(source)):
         # shutil.copy2() can generally handle (broken) links, but Windows is inconsistent (between 3.11 and 3.12) on link handling.
         link_target = os.readlink(source)
         os.symlink(link_target, dest)
-    elif (os.path.isfile(source)):
+    elif (is_file(source)):
         shutil.copy2(source, dest, follow_symlinks = False)
-    elif (os.path.isdir(source)):
+    elif (is_dir(source)):
         mkdir(dest)
 
         for child in sorted(os.listdir(source)):
@@ -262,14 +259,14 @@ def copy_contents(raw_source: str, raw_dest: str, no_clobber: bool = False) -> N
     if (same(source, dest)):
         raise ValueError(f"Source and destination of contents copy cannot be the same: '{raw_source}'.")
 
-    if (exists(dest) and (not os.path.isdir(dest))):
+    if (exists(dest) and (not is_dir(dest))):
         raise ValueError(f"Destination of contents copy exists and is not a dir: '{raw_dest}'.")
 
     mkdir(dest)
 
-    if (os.path.isfile(source) or os.path.islink(source)):
+    if (is_file(source) or is_link(source)):
         copy(source, os.path.join(dest, os.path.basename(source)), no_clobber = no_clobber)
-    elif (os.path.isdir(source)):
+    elif (is_dir(source)):
         for child in sorted(os.listdir(source)):
             copy(os.path.join(raw_source, child), os.path.join(raw_dest, child), no_clobber = no_clobber)
     else:
@@ -471,16 +468,20 @@ def hash_file(raw_path: str) -> str:
     if (not exists(path)):
         raise ValueError(f"Target of hash file does not exist: '{raw_path}'.")
 
-    if (os.path.islink(path)):
+    if (is_link(path)):
         contents = os.readlink(path)
-    elif (os.path.isfile(path)):
+    elif (is_file(path)):
         contents = read_file_bytes(raw_path)
     else:
         raise ValueError(f"Target of hash file is not a file: '{raw_path}'.")
 
     return edq.util.hash.sha256_hex(contents)
 
-def tree(raw_path: str, hash_files: bool = False) -> typing.Dict[str, typing.Union[None, str, typing.Dict[str, typing.Any]]]:
+def tree(
+        raw_path: str,
+        hash_files: bool = False,
+        follow_symlinks: bool = False,
+        ) -> typing.Dict[str, typing.Union[None, str, typing.Dict[str, typing.Any]]]:
     """
     Return a tree structure that includes all descendants of the given dirent (including the dirent itself).
     If `hash_files` is true, then the value of non-dir keys will be the SHA256 hash of the file (see hash_file()),
@@ -493,16 +494,16 @@ def tree(raw_path: str, hash_files: bool = False) -> typing.Dict[str, typing.Uni
         raise ValueError(f"Target of tree does not exist: '{raw_path}'.")
 
     return {
-        os.path.basename(path): _tree(path, hash_files, 0),
+        os.path.basename(path): _tree(path, hash_files, follow_symlinks, 0),
     }
 
-def _tree(path: str, hash_files: bool, level: int) -> typing.Union[str, None, typing.Dict[str, typing.Any]]:
+def _tree(path: str, hash_files: bool, follow_symlinks: bool, level: int) -> typing.Union[str, None, typing.Dict[str, typing.Any]]:
     """ Recursive helper for tree(). """
 
     if (level > DEPTH_LIMIT):
         raise ValueError("Depth limit reached.")
 
-    if (not os.path.isdir(path)):
+    if (not is_dir(path, follow_symlinks = follow_symlinks)):
         if (hash_files):
             return hash_file(path)
 
@@ -510,7 +511,7 @@ def _tree(path: str, hash_files: bool, level: int) -> typing.Union[str, None, ty
 
     result = {}
     for child in sorted(os.listdir(path)):
-        result[child] = _tree(os.path.join(path, child), hash_files, level + 1)
+        result[child] = _tree(os.path.join(path, child), hash_files, follow_symlinks, level + 1)
 
     return result
 

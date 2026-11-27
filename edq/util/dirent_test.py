@@ -714,6 +714,144 @@ class TestDirent(edq.testing.unittest.BaseTest):
                 actual = edq.util.dirent.exists(path)
                 self.assertEqual(expected, actual)
 
+    def test_is_dir_base(self) -> None:
+        """
+        Test checking if a path points to a dir.
+
+        ./dir_empty and ./file_empty will be removed to check for broken links.
+        """
+
+        temp_dir = self._prep_temp_dir()
+
+        # Remove some dirents to break links.
+        edq.util.dirent.remove(os.path.join(temp_dir, 'dir_empty'))
+        edq.util.dirent.remove(os.path.join(temp_dir, 'file_empty'))
+
+        # [(path, exists (no follow links)?, exists (follow links)?), ...]
+        test_cases = [
+            # File
+            ('a.txt', False, False),
+            (os.path.join('dir_1', 'b.txt'), False, False),
+
+            # Dir
+            ('dir_1', True, True),
+            (os.path.join('dir_1', 'dir_2'), True, True),
+
+            # Links
+            ('symlink_a.txt', False, False),
+            ('symlink_dir_1', False, True),
+            ('symlink_dir_empty', False, False),  # Broken Link
+            ('symlink_file_empty', False, False),  # Broken Link
+
+            # Not Exists
+            ('dir_empty', False, False),
+            ('file_empty', False, False),
+            (os.path.join('dir_1', 'ZZZ'), False, False),
+        ]
+
+        for (i, test_case) in enumerate(test_cases):
+            (path, expected_nofollow, expected_follow) = test_case
+
+            with self.subTest(msg = f"Case {i} ('{path}'):"):
+                path = os.path.join(temp_dir, path)
+
+                actual_nofollow = edq.util.dirent.is_dir(path, follow_symlinks = False)
+                self.assertEqual(expected_nofollow, actual_nofollow)
+
+                actual_follow = edq.util.dirent.is_dir(path, follow_symlinks = True)
+                self.assertEqual(expected_follow, actual_follow)
+
+    def test_is_file_base(self) -> None:
+        """
+        Test checking if a path points to a file.
+
+        ./dir_empty and ./file_empty will be removed to check for broken links.
+        """
+
+        temp_dir = self._prep_temp_dir()
+
+        # Remove some dirents to break links.
+        edq.util.dirent.remove(os.path.join(temp_dir, 'dir_empty'))
+        edq.util.dirent.remove(os.path.join(temp_dir, 'file_empty'))
+
+        # [(path, exists (no follow links)?, exists (follow links)?), ...]
+        test_cases = [
+            # File
+            ('a.txt', True, True),
+            (os.path.join('dir_1', 'b.txt'), True, True),
+
+            # Dir
+            ('dir_1', False, False),
+            (os.path.join('dir_1', 'dir_2'), False, False),
+
+            # Links
+            ('symlink_a.txt', False, True),
+            ('symlink_dir_1', False, False),
+            ('symlink_dir_empty', False, False),  # Broken Link
+            ('symlink_file_empty', False, False),  # Broken Link
+
+            # Not Exists
+            ('dir_empty', False, False),
+            ('file_empty', False, False),
+            (os.path.join('dir_1', 'ZZZ'), False, False),
+        ]
+
+        for (i, test_case) in enumerate(test_cases):
+            (path, expected_nofollow, expected_follow) = test_case
+
+            with self.subTest(msg = f"Case {i} ('{path}'):"):
+                path = os.path.join(temp_dir, path)
+
+                actual_nofollow = edq.util.dirent.is_file(path, follow_symlinks = False)
+                self.assertEqual(expected_nofollow, actual_nofollow)
+
+                actual_follow = edq.util.dirent.is_file(path, follow_symlinks = True)
+                self.assertEqual(expected_follow, actual_follow)
+
+    def test_is_link_base(self) -> None:
+        """
+        Test checking if a path points to a link.
+
+        ./dir_empty and ./file_empty will be removed to check for broken links.
+        """
+
+        temp_dir = self._prep_temp_dir()
+
+        # Remove some dirents to break links.
+        edq.util.dirent.remove(os.path.join(temp_dir, 'dir_empty'))
+        edq.util.dirent.remove(os.path.join(temp_dir, 'file_empty'))
+
+        # [(path, exists?), ...]
+        test_cases = [
+            # File
+            ('a.txt', False),
+            (os.path.join('dir_1', 'b.txt'), False),
+
+            # Dir
+            ('dir_1', False),
+            (os.path.join('dir_1', 'dir_2'), False),
+
+            # Links
+            ('symlink_a.txt', True),
+            ('symlink_dir_1', True),
+            ('symlink_dir_empty', True),  # Broken Link
+            ('symlink_file_empty', True),  # Broken Link
+
+            # Not Exists
+            ('dir_empty', False),
+            ('file_empty', False),
+            (os.path.join('dir_1', 'ZZZ'), False),
+        ]
+
+        for (i, test_case) in enumerate(test_cases):
+            (path, expected) = test_case
+
+            with self.subTest(msg = f"Case {i} ('{path}'):"):
+                path = os.path.join(temp_dir, path)
+
+                actual = edq.util.dirent.is_link(path)
+                self.assertEqual(expected, actual)
+
     def test_move_base(self) -> None:
         """
         Test moving dirents.
@@ -989,7 +1127,7 @@ class TestDirent(edq.testing.unittest.BaseTest):
                 }
             }
 
-        actual = edq.util.dirent.tree(temp_dir, hash_files = True)
+        actual = edq.util.dirent.tree(temp_dir, hash_files = True, follow_symlinks = True)
 
         # Normalize the top-level key.
         key = list(actual.keys())[0]
