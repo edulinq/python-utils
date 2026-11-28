@@ -1,0 +1,152 @@
+[
+    {
+        "name": "Dir - Prefix",
+        "text": "dir::abc",
+        "expected": {
+            "type": "dir",
+            "dest": "abc"
+        }
+    },
+    {
+        "name": "Dir - JSON",
+        "text": "{\"type\": \"dir\", \"dest\": \"abc\"}",
+        "expected": {
+            "type": "dir",
+            "dest": "abc"
+        }
+    },
+
+    {
+        "name": "Git - Prefix",
+        "text": "git::https://test.edulinq.org/abc.git",
+        "expected": {
+            "type": "git",
+            "source": "https://test.edulinq.org/abc.git",
+            "dest": "abc"
+        }
+    },
+    {
+        "name": "Git - Prefix - No Extension",
+        "text": "git::https://test.edulinq.org/abc",
+        "expected": {
+            "type": "git",
+            "source": "https://test.edulinq.org/abc",
+            "dest": "abc"
+        }
+    },
+    {
+        "name": "Git - JSON",
+        "text": "{\"type\": \"git\", \"source\": \"https://test.edulinq.org/abc.git\"}",
+        "expected": {
+            "type": "git",
+            "source": "https://test.edulinq.org/abc.git",
+            "dest": "abc"
+        }
+    },
+
+    {
+        "name": "Path - Plain",
+        "text": "abc",
+        "expected": {
+            "type": "path",
+            "source": "abc",
+            "dest": "abc"
+        }
+    },
+    {
+        "name": "Path - Prefix",
+        "text": "path::abc",
+        "expected": {
+            "type": "path",
+            "source": "abc",
+            "dest": "abc"
+        }
+    },
+    {
+        "name": "Path - JSON",
+        "text": "{\"type\": \"path\", \"source\": \"abc\"}",
+        "expected": {
+            "type": "path",
+            "source": "abc",
+            "dest": "abc"
+        }
+    },
+
+    {
+        "name": "Error - Text - Prefix",
+        "text": "text::abc",
+        "error_code": 3
+    },
+    {
+        "name": "Text - JSON",
+        "text": "{\"type\": \"text\", \"dest\": \"abc\", \"contents\": \"123\"}",
+        "expected": {
+            "type": "text",
+            "dest": "abc",
+            "contents": "123"
+        }
+    },
+
+    {
+        "name": "URL - Plain - HTTP",
+        "text": "http://test.edulinq.org/abc.html",
+        "expected": {
+            "type": "url",
+            "source": "http://test.edulinq.org/abc.html",
+            "dest": "abc.html"
+        }
+    },
+    {
+        "name": "URL - Plain - HTTPS",
+        "text": "https://test.edulinq.org/abc.html",
+        "expected": {
+            "type": "url",
+            "source": "https://test.edulinq.org/abc.html",
+            "dest": "abc.html"
+        }
+    },
+    {
+        "name": "URL - Prefix",
+        "text": "url::https://test.edulinq.org/abc.html",
+        "expected": {
+            "type": "url",
+            "source": "https://test.edulinq.org/abc.html",
+            "dest": "abc.html"
+        }
+    },
+    {
+        "name": "URL - JSON",
+        "text": "{\"type\": \"url\", \"source\": \"https://test.edulinq.org/abc.html\"}",
+        "expected": {
+            "type": "url",
+            "source": "https://test.edulinq.org/abc.html",
+            "dest": "abc.html"
+        }
+    },
+
+    {
+        "name": "Error - Empty String",
+        "text": "",
+        "error_code": 3
+    },
+    {
+        "name": "Error - Empty Source",
+        "text": "path::",
+        "error_code": 4
+    },
+    {
+        "name": "Error - Unknown Prefix",
+        "text": "ZZZ::abc",
+        "error_code": 3
+    },
+    {
+        "name": "Error - Empty Prefix",
+        "text": "::abc",
+        "error_code": 3
+    },
+    {
+        "name": "Error - Bad JSON",
+        "text": "{ZZZ}",
+        "error_code": 3
+    }
+]

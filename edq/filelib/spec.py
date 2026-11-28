@@ -90,6 +90,12 @@ class FileSpecType(enum.Enum):
     Corresponds to DirFileSpec.
     """
 
+    GIT = 'git'
+    """
+    A git repository pointed to by a clone-able URL.
+    Corresponds to GitFileSpec.
+    """
+
     PATH = 'path'
     """
     A local file pointed to by a path.
@@ -113,10 +119,14 @@ class FileSpecType(enum.Enum):
 
         if (self == FileSpecType.DIR):
             return DirFileSpec
+        elif (self == FileSpecType.GIT):
+            return GitFileSpec
         elif (self == FileSpecType.PATH):
             return PathFileSpec
         elif (self == FileSpecType.TEXT):
             return TextFileSpec
+        elif (self == FileSpecType.URL):
+            return URLFileSpec
         else:
             raise FileSpecImplementationError(f"Unsupported FileSpec type does not have a class: '{self.value}'.")
 
@@ -223,7 +233,11 @@ class FileSpec(abc.ABC, edq.util.serial.DictConverter):
     def parse_json(text: str, strict: bool = True) -> 'FileSpec':
         """ Parse a FileSpec from a JSON string. """
 
-        data = edq.util.json.loads(text, strict = strict)
+        try:
+            data = edq.util.json.loads(text, strict = strict)
+        except Exception as ex:
+            raise FileSpecDeserializationError('Failed to parse FileSpec JSON.') from ex
+
         return FileSpec.from_dict(data)
 
     @classmethod
@@ -264,15 +278,14 @@ class FileSpec(abc.ABC, edq.util.serial.DictConverter):
 
         spec_type = FileSpecType.parse(raw_type)
 
-        # TEST - Ensure these match with constructors.
         if (spec_type == FileSpecType.DIR):
-            return DirFileSpec(source = text)
+            return DirFileSpec(dest = text)
+        elif (spec_type == FileSpecType.GIT):
+            return GitFileSpec(source = text)
         elif (spec_type == FileSpecType.PATH):
             return PathFileSpec(source = text)
-        elif (spec_type == FileSpecType.TEXT):
-            return TextFileSpec(contents = text)
         elif (spec_type == FileSpecType.URL):
-            return URLFileSpec(url = text)
+            return URLFileSpec(source = text)
         else:
             raise FileSpecDeserializationError(f"FileSpec type ('{spec_type.value}') does not support simple string deserialization (use JSON).")
 
@@ -357,6 +370,39 @@ class DirFileSpec(FileSpec):
 
         # TEST - Semantics around already existing dest.
 
+class GitFileSpec(FileSpec):
+    """
+    A FileSpec representing a git repository.
+    """
+
+    def __init__(self,
+            source: typing.Union[str, None] = None,
+            dest: typing.Union[str, None] = None,
+            reference: typing.Union[str, None] = None,
+            username: typing.Union[str, None] = None,
+            token: typing.Union[str, None] = None,
+            **kwargs: typing.Any) -> None:
+        kwargs['type'] = FileSpecType.GIT
+
+        dest = edq.util.parse.empty_string_or_null(dest, True)
+        if ((dest is None) and (source is not None)):
+            dest = pathlib.PurePosixPath(urllib.parse.urlparse(source).path).name.removesuffix('.git')
+
+        super().__init__(source = source, dest = dest, **kwargs)
+
+        self.reference: typing.Union[str, None] = edq.util.parse.empty_string_or_null(reference, True)
+        """ The git reference (e.g., branch, commit, tag) to use. """
+
+        self.username: typing.Union[str, None] = edq.util.parse.empty_string_or_null(username, True)
+        """ The git username to use. """
+
+        self.token: typing.Union[str, None] = edq.util.parse.empty_string_or_null(token, True)
+        """ The git token/password to use. """
+
+    def _create(self, base_dir: str, dest_dir: str) -> None:
+        dest_path = self.compute_dest_path(dest_dir)
+        edq.util.git.ensure_repo(self.source, dest_path, update = True, ref = self.reference, username = self.username, token = self.token)
+
 # TEST - Globs
 class PathFileSpec(FileSpec):
     """
@@ -420,46 +466,3 @@ class URLFileSpec(FileSpec):
         # TEST - Binary files?
         response, body = edq.net.request.make_get(self.source)
         edq.util.dirent.write_file(self.compute_dest_path(dest_dir), body, encoding = response.encoding, strip = False, newline = False)
-
-def dir_to_filespecs(base_dir: str, use_text: bool = False) -> typing.List[FileSpec]:
-    """
-    Create a list of FileSpecs to represent the contents of the target directory (excluding the directory itself).
-    Results will be limited to specific types of file specs, see path_to_filespecs() for details.
-
-    This function is intended to be used in testing, and not for production work.
-    """
-
-    specs = []
-
-    for name in os.listdir(base_dir):
-        path = os.path.join(base_dir, name)
-        specs.append(path_to_filespecs(path, use_text = use_text))
-
-    return specs
-
-def path_to_filespecs(path: str, use_text: bool = False) -> FileSpec:
-    """
-    Create a single filespec representing the existing target.
-    Results will be limited to TextFileSpec/Base64FileSpec, LinkFileSpec, and DirFileSpec.
-
-    This function is intended to be used in testing, and not for production work.
-    """
-
-    if (not edq.util.dirent.exists(path)):
-        raise edq.core.errors.PathNotFoundError(f"Dirent for FileSpec conversion does not exist: '{path}'.")
-
-    if (os.path.islink(path)):
-        # TEST
-        # return LinkFileSpec(dest = path, target = os.readlink(path))
-        return None  # type: ignore
-    elif (os.path.isdir(path)):
-        return DirFileSpec(dest = path)
-    elif (os.path.isfile(path)):
-        if (use_text):
-            return TextFileSpec(dest = path, contents = edq.util.dirent.read_file(path, strip = False))
-        else:
-            # TEST
-            # return Base64FileSpec(dest = path, contents = edq.util.encoding.to_base64(edq.util.dirent.read_file_bytes(path, strip = False)))
-            return None  # type: ignore
-    else:
-        raise edq.core.errors.UtilsError(f"Cannot create FileSpec for '{path}'.")
