@@ -1,6 +1,6 @@
 [
     {
-        "name": "Simple Text File",
+        "name": "Text - Simple",
         "specs": [
             {
                 "type": "text",
@@ -16,9 +16,26 @@
             }
         ]
     },
+    {
+        "name": "Text - Empty",
+        "specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": ""
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": ""
+            }
+        ]
+    },
 
     {
-        "name": "Empty Dir",
+        "name": "Dir - Empty",
         "specs": [
             {
                 "type": "dir",
@@ -31,6 +48,17 @@
                 "dest": "test"
             }
         ]
+    },
+    {
+        "name": "Dir - Error - Non-Empty Source",
+        "specs": [
+            {
+                "type": "dir",
+                "dest": "test",
+                "source": "test"
+            }
+        ],
+        "error_code": 4
     },
 
     {

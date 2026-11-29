@@ -374,7 +374,6 @@ class DirFileSpec(FileSpec):
     A FileSpec representing a directory.
     """
 
-    # TEST - Test cases for non-empty path.
     def __init__(self, **kwargs: typing.Any) -> None:
         kwargs['type'] = FileSpecType.DIR
         kwargs['_require_empty_source'] = True

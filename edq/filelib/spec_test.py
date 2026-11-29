@@ -137,9 +137,9 @@ class TestFileSpec(edq.testing.unittest.BaseTest):
             name = raw_test_case.get('name', '')
 
             with self.subTest(msg = f"Case {i} ('{name}'):"):
-                test_case = TestFileSpecCreateTestCase.from_dict(raw_test_case)
-
                 try:
+                    test_case = TestFileSpecCreateTestCase.from_dict(raw_test_case)
+
                     for spec in test_case.setup_specs:
                         spec.create(TEST_DATA_DIR, temp_dir)
 
@@ -147,11 +147,26 @@ class TestFileSpec(edq.testing.unittest.BaseTest):
                         spec.create(TEST_DATA_DIR, temp_dir, clobber = test_case.clobber)
 
                     actual_specs = edq.filelib.util.dir_to_filespecs(temp_dir, use_text = test_case.use_text)
-                except edq.filelib.spec.FileSpecError as ex:
-                    if (test_case.error_code is None):
-                        self.fail(f"Unexpected error: '{ex}'.")
+                except Exception as ex:
+                    # Since our core exception may be chained, search for the first instance of a FileSpecError.
+                    filespec_exception: typing.Union[BaseException, None] = ex
+                    while (filespec_exception is not None):
+                        if (isinstance(filespec_exception, edq.filelib.spec.FileSpecError)):
+                            break
 
-                    self.assertEqual(test_case.error_code, ex.error_code, 'Error is not as expected.')
+                        filespec_exception = filespec_exception.__cause__
+
+                    # If we did not find any FileSpec exceptions, re-raise.
+                    if (not isinstance(filespec_exception, edq.filelib.spec.FileSpecError)):
+                        raise ex
+
+                    # Get the error code from the raw data since the de-serialization may have failed.
+                    expected_error_code = raw_test_case.get('error_code', None)
+
+                    if (expected_error_code is None):
+                        self.fail(f"Unexpected error: '{filespec_exception}'.")
+
+                    self.assertEqual(expected_error_code, filespec_exception.error_code, 'Error is not as expected.')  # pylint: disable=no-member
 
                     continue
                 finally:
