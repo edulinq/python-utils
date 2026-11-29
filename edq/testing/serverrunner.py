@@ -5,9 +5,12 @@ import signal
 import subprocess
 import time
 import typing
+import uuid
 
 import edq.net.settings
 import edq.util.dirent
+import edq.util.docker
+import edq.util.parse
 
 DEFAULT_SERVER_STARTUP_INITIAL_WAIT_SECS: float = 0.2
 DEFAULT_STARTUP_WAIT_SECS: float = 10.0
@@ -266,6 +269,50 @@ class ServerRunner():
             return status
 
         return None
+
+class DockerServerRunner(ServerRunner):
+    """
+    A simplified server runner that creates a Docker container.
+    """
+
+    def __init__(self,
+            image: str,
+            port_mapping: typing.Union[typing.Dict[int, int], None] = None,
+            container_name: typing.Union[str, None] = None,
+            extra_args: typing.Union[typing.List[str], None] = None,
+            **kwargs: typing.Any) -> None:
+        self.image: str = image
+        """ The Docker image reference to use. """
+
+        if (port_mapping is None):
+            port_mapping = {}
+
+        self.port_mapping: typing.Dict[int, int] = port_mapping
+        """ The mapping of ports (host -> container) to map/publish when running the container. """
+
+        container_name = edq.util.parse.empty_string_or_null(container_name)
+        if (container_name is None):
+            container_name = f"edq-docker-server-runner-{str(uuid.uuid4())}"
+
+        self.container_name: str = container_name
+        """ The name of the container to use. """
+
+        if (extra_args is None):
+            extra_args = []
+
+        self.extra_args: typing.List[str] = extra_args
+        """ Additional arguments to put on the Docker command-line (after the image name). """
+
+        kwargs['server'] = self.container_name
+        kwargs['server_start_command'] = edq.util.docker.build_run_command(
+            self.image, container_name = self.container_name,
+            port_mapping = self.port_mapping, extra_args = self.extra_args)
+        kwargs['server_stop_command'] = f"docker kill '{self.container_name}'"
+
+        super().__init__(**kwargs)
+
+    def identify_server(self) ->  bool:
+        return edq.util.docker.container_exists(self.container_name)
 
 def modify_parser(parser: argparse.ArgumentParser) -> None:
     """ Modify the parser to add arguments for running a server. """
