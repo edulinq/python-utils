@@ -1,5 +1,6 @@
 import abc
 import enum
+import logging
 import os
 import pathlib
 import re
@@ -19,9 +20,9 @@ import edq.util.serial
 SIMPLE_TEXT_SEP: str = '::'
 SIMPLE_TEXT_UTL_PATTERN: re.Pattern = re.compile(r'https?://')
 
-# TEST - Enforce path semantics. 1) Only relative? (No, especially for sources). 2) Net paths.
-
 # TEST - Need to check all dir handling. os.path.isdir() returns true for symlinks (that are linked to dirs).
+
+_logger = logging.getLogger(__name__)
 
 class FileSpecErrorCode(enum.IntEnum):
     """
@@ -290,7 +291,12 @@ class FileSpec(abc.ABC, edq.util.serial.DictConverter):
             raise FileSpecDeserializationError(f"FileSpec type ('{spec_type.value}') does not support simple string deserialization (use JSON).")
 
     # TEST - Containment base dir? (only a soft containment, for hard containment, use a sandbox like Docker).
-    def create(self, base_dir: str, dest_dir: str, containment_dir: typing.Union[str, None] = None) -> None:
+    def create(self,
+            base_dir: str,
+            dest_dir: str,
+            containment_dir: typing.Union[str, None] = None,
+            clobber: bool = True,
+            ) -> None:
         """
         create a FileSpec in the specified destination directory.
         This is the core operation of a FileSpec.
@@ -303,6 +309,7 @@ class FileSpec(abc.ABC, edq.util.serial.DictConverter):
 
         base_dir = os.path.abspath(base_dir)
         dest_dir = os.path.abspath(dest_dir)
+        dest_path = self.compute_dest_path(dest_dir)
 
         if (containment_dir is not None):
             self._containment_check(dest_dir, containment_dir)
@@ -310,6 +317,14 @@ class FileSpec(abc.ABC, edq.util.serial.DictConverter):
         edq.util.dirent.mkdir(base_dir)
         edq.util.dirent.mkdir(dest_dir)
         edq.util.dirent.mkdir(os.path.dirname(self.compute_dest_path(dest_dir)))
+
+        # TEST - Multiple dests (e.g., globbing) makes this hard.
+        if (edq.util.dirent.exists(dest_path)):
+            if (clobber):
+                edq.util.dirent.remove(dest_path)
+            else:
+                _logger.debug("Destination of FileSpec creation already exists, skipping because of no-clobber: '%s'.", dest_path)
+                return
 
         self._create(base_dir, dest_dir)
 
@@ -367,8 +382,6 @@ class DirFileSpec(FileSpec):
 
     def _create(self, base_dir: str, dest_dir: str) -> None:
         edq.util.dirent.mkdir(self.compute_dest_path(dest_dir))
-
-        # TEST - Semantics around already existing dest.
 
 class GitFileSpec(FileSpec):
     """

@@ -51,6 +51,7 @@ class TestFileSpecCreateTestCase(edq.util.serial.DictConverter):
     def __init__(self,
             name: str = '',
             use_text: bool = True,
+            clobber: bool = True,
             error_code: typing.Union[edq.filelib.spec.FileSpecErrorCode, None] = None,
             setup_specs: typing.Union[typing.List[edq.filelib.spec.FileSpec], None] = None,
             specs: typing.Union[typing.List[edq.filelib.spec.FileSpec], None] = None,
@@ -61,6 +62,9 @@ class TestFileSpecCreateTestCase(edq.util.serial.DictConverter):
 
         self.use_text: bool = use_text
         """ Whether to read the output files as text or binary. """
+
+        self.clobber: bool = clobber
+        """ Whether to clobber existing dirents. """
 
         self.error_code: typing.Union[edq.filelib.spec.FileSpecErrorCode, None] = error_code
         """
@@ -140,7 +144,7 @@ class TestFileSpec(edq.testing.unittest.BaseTest):
                         spec.create(TEST_DATA_DIR, temp_dir)
 
                     for spec in test_case.specs:
-                        spec.create(TEST_DATA_DIR, temp_dir)
+                        spec.create(TEST_DATA_DIR, temp_dir, clobber = test_case.clobber)
 
                     actual_specs = edq.filelib.util.dir_to_filespecs(temp_dir, use_text = test_case.use_text)
                 except edq.filelib.spec.FileSpecError as ex:

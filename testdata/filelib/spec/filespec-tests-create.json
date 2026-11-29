@@ -16,6 +16,7 @@
             }
         ]
     },
+
     {
         "name": "Empty Dir",
         "specs": [
@@ -31,6 +32,7 @@
             }
         ]
     },
+
     {
         "name": "Subdir - Explicit",
         "specs": [
@@ -74,6 +76,56 @@
                 "type": "text",
                 "dest": "a/test.txt",
                 "contents": "abc"
+            }
+        ]
+    },
+
+    {
+        "name": "Clobber - Clobber",
+        "setup_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "original"
+            }
+        ],
+        "specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "new"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "new"
+            }
+        ]
+    },
+    {
+        "name": "Clobber - No Clobber",
+        "clobber": false,
+        "setup_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "original"
+            }
+        ],
+        "specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "new"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "original"
             }
         ]
     }
