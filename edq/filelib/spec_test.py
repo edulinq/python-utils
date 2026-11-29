@@ -126,53 +126,66 @@ class TestFileSpec(edq.testing.unittest.BaseTest):
 
                 self.assertJSONEqual(test_case.expected, actual)
 
-    # TEST - Do we want some tests that don't check containment?
     def test_create_base(self) -> None:
         """ Test the base functionality of creating FileSpecs using the JSON test case definitions. """
 
-        test_cases = edq.util.json.load_path(TEST_CASES_CREATE_PATH)
+        common_test_create_base(self, TEST_CASES_CREATE_PATH)
 
-        for (i, raw_test_case) in enumerate(test_cases):
-            temp_dir = edq.util.dirent.get_temp_dir('edq-testing-filespec-')
-            name = raw_test_case.get('name', '')
+# TEST - Do we want some tests that don't check containment?
+def common_test_create_base(
+        test: edq.testing.unittest.BaseTest,
+        test_cases_path: str,
+        base_data_dir: str = TEST_DATA_DIR,
+        modify_spec_function: typing.Union[typing.Callable, None] = None,
+        ) -> None:
+    """ Test the base functionality of creating FileSpecs using the JSON test case definitions. """
 
-            with self.subTest(msg = f"Case {i} ('{name}'):"):
-                try:
-                    test_case = TestFileSpecCreateTestCase.from_dict(raw_test_case)
+    raw_test_cases = edq.util.json.load_path(test_cases_path)
 
-                    for spec in test_case.setup_specs:
-                        spec.create(TEST_DATA_DIR, temp_dir)
+    for (i, raw_test_case) in enumerate(raw_test_cases):
+        temp_dir = edq.util.dirent.get_temp_dir('edq-testing-filespec-')
+        name = raw_test_case.get('name', '')
 
-                    for spec in test_case.specs:
-                        spec.create(TEST_DATA_DIR, temp_dir, clobber = test_case.clobber)
+        with test.subTest(msg = f"Case {i} ('{name}'):"):
+            try:
+                test_case = TestFileSpecCreateTestCase.from_dict(raw_test_case)
 
-                    actual_specs = edq.filelib.util.dir_to_filespecs(temp_dir, use_text = test_case.use_text)
-                except Exception as ex:
-                    # Since our core exception may be chained, search for the first instance of a FileSpecError.
-                    filespec_exception: typing.Union[BaseException, None] = ex
-                    while (filespec_exception is not None):
-                        if (isinstance(filespec_exception, edq.filelib.spec.FileSpecError)):
-                            break
+                for spec in test_case.setup_specs:
+                    spec.create(base_data_dir, temp_dir)
 
-                        filespec_exception = filespec_exception.__cause__
+                for spec in test_case.specs:
+                    if (modify_spec_function is not None):
+                        spec = modify_spec_function(spec)
 
-                    # If we did not find any FileSpec exceptions, re-raise.
-                    if (not isinstance(filespec_exception, edq.filelib.spec.FileSpecError)):
-                        raise ex
+                    spec.create(base_data_dir, temp_dir, clobber = test_case.clobber)
 
-                    # Get the error code from the raw data since the de-serialization may have failed.
-                    expected_error_code = raw_test_case.get('error_code', None)
+                actual_specs = edq.filelib.util.dir_to_filespecs(temp_dir, use_text = test_case.use_text)
+            except Exception as ex:
+                # Since our core exception may be chained, search for the first instance of a FileSpecError.
+                filespec_exception: typing.Union[BaseException, None] = ex
+                while (filespec_exception is not None):
+                    if (isinstance(filespec_exception, edq.filelib.spec.FileSpecError)):
+                        break
 
-                    if (expected_error_code is None):
-                        self.fail(f"Unexpected error: '{filespec_exception}'.")
+                    filespec_exception = filespec_exception.__cause__
 
-                    self.assertEqual(expected_error_code, filespec_exception.error_code, 'Error is not as expected.')  # pylint: disable=no-member
+                # If we did not find any FileSpec exceptions, re-raise.
+                if (not isinstance(filespec_exception, edq.filelib.spec.FileSpecError)):
+                    raise ex
 
-                    continue
-                finally:
-                    edq.util.dirent.remove(temp_dir)
+                # Get the error code from the raw data since the de-serialization may have failed.
+                expected_error_code = raw_test_case.get('error_code', None)
 
-                if (test_case.error_code is not None):
-                    self.fail(f"Did not get expected error: '{test_case.error_code}'.")
+                if (expected_error_code is None):
+                    test.fail(f"Unexpected error: '{filespec_exception}'.")
 
-                self.assertJSONListEqual(sorted(test_case.expected_specs), sorted(actual_specs))
+                test.assertEqual(expected_error_code, filespec_exception.error_code, 'Error is not as expected.')  # pylint: disable=no-member
+
+                continue
+            finally:
+                edq.util.dirent.remove(temp_dir)
+
+            if (test_case.error_code is not None):
+                test.fail(f"Did not get expected error: '{test_case.error_code}'.")
+
+            test.assertJSONListEqual(sorted(test_case.expected_specs), sorted(actual_specs))

@@ -1,0 +1,19 @@
+[
+    {
+        "name": "URL - Simple",
+        "specs": [
+            {
+                "type": "url",
+                "source": "<HTTP_SERVER>/abc.txt",
+                "contents": "abc\n"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "abc.txt",
+                "contents": "abc\n"
+            }
+        ]
+    }
+]
