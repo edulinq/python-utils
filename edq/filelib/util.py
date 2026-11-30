@@ -63,9 +63,7 @@ def path_to_filespecs(path: str, use_text: bool = False, strip_prefix: typing.Un
         if (use_text):
             return edq.filelib.spec.TextFileSpec(dest = dest, contents = edq.util.dirent.read_file(path, strip = False))
         else:
-            # TEST
-            # contents = edq.util.encoding.to_base64(edq.util.dirent.read_file_bytes(path, strip = False))
-            # return edq.filelib.spec.Base64FileSpec(dest = dest, contents = contents)
-            return None  # type: ignore
+            contents = edq.util.encoding.to_base64(edq.util.dirent.read_file_bytes(path))
+            return edq.filelib.spec.Base64FileSpec(dest = dest, contents = contents)
     else:
         raise edq.core.errors.UtilsError(f"Cannot create FileSpec for '{path}'.")

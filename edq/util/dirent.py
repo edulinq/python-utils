@@ -343,7 +343,8 @@ def read_file_bytes(raw_path: str) -> bytes:
         return file.read()
 
 def write_file_bytes(
-        raw_path: str, contents: typing.Union[bytes, str, None],
+        raw_path: str,
+        contents: typing.Union[bytes, str, None],
         no_clobber: bool = False) -> None:
     """
     Write the contents of a file as bytes.

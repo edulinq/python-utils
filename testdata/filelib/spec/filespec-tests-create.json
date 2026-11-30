@@ -35,6 +35,60 @@
     },
 
     {
+        "name": "Base64 - Simple Read",
+        "use_text": false,
+        "specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "abc"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "base64",
+                "dest": "test.txt",
+                "contents": "YWJj"
+            }
+        ]
+    },
+    {
+        "name": "Base64 - Simple Write",
+        "specs": [
+            {
+                "type": "base64",
+                "dest": "test.txt",
+                "contents": "YWJj"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "abc"
+            }
+        ]
+    },
+    {
+        "name": "Base64 - Empty",
+        "use_text": false,
+        "specs": [
+            {
+                "type": "base64",
+                "dest": "test.txt",
+                "contents": ""
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "base64",
+                "dest": "test.txt",
+                "contents": ""
+            }
+        ]
+    },
+
+    {
         "name": "Dir - Empty",
         "specs": [
             {

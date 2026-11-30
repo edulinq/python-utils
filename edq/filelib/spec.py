@@ -85,6 +85,12 @@ class FileSpecContainmentError(FileSpecError):
 class FileSpecType(enum.Enum):
     """ Supported (non-abstract) types of file specs. """
 
+    BASE64 = 'base64'
+    """
+    A binary file with base64-encoded contents.
+    Corresponds to Base64FileSpec.
+    """
+
     DIR = 'dir'
     """
     An empty dir.
@@ -118,7 +124,9 @@ class FileSpecType(enum.Enum):
     def get_class(self) -> typing.Type['FileSpec']:
         """ Get the Python class associated with this value. """
 
-        if (self == FileSpecType.DIR):
+        if (self == FileSpecType.BASE64):
+            return Base64FileSpec
+        elif (self == FileSpecType.DIR):
             return DirFileSpec
         elif (self == FileSpecType.GIT):
             return GitFileSpec
@@ -369,6 +377,27 @@ class FileSpec(abc.ABC, edq.util.serial.DictConverter):
         if (not edq.util.dirent.contains_path_or_self(containment_dir, dest_path)):
             raise FileSpecContainmentError(f"Dest '{self.dest}' ('{dest_path}') breaks containment on '{containment_dir}'.")
 
+class Base64FileSpec(FileSpec):
+    """
+    A FileSpec representing a binary file along with the base64-encoded content.
+    For a text file, it may be easier to use use TextFileSpec (although this can handle it just fine).
+    """
+
+    def __init__(self,
+            contents: typing.Union[str, None] = None,
+            **kwargs: typing.Any) -> None:
+        kwargs['type'] = FileSpecType.BASE64
+        kwargs['_require_empty_source'] = True
+        super().__init__(**kwargs)
+
+        if (contents is None):
+            contents = ''
+
+        self.contents: str = contents
+
+    def _create(self, base_dir: str, dest_dir: str) -> None:
+        edq.util.dirent.write_file_bytes(self.compute_dest_path(dest_dir), edq.util.encoding.from_base64(self.contents))
+
 class DirFileSpec(FileSpec):
     """
     A FileSpec representing a directory.
@@ -475,6 +504,5 @@ class URLFileSpec(FileSpec):
         super().__init__(source = source, dest = dest, **kwargs)
 
     def _create(self, base_dir: str, dest_dir: str) -> None:
-        # TEST - Binary files?
-        response, body = edq.net.request.make_get(self.source)
-        edq.util.dirent.write_file(self.compute_dest_path(dest_dir), body, encoding = response.encoding, strip = False, newline = False)
+        response, _ = edq.net.request.make_get(self.source)
+        edq.util.dirent.write_file_bytes(self.compute_dest_path(dest_dir), response.content)

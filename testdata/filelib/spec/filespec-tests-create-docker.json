@@ -1,11 +1,10 @@
 [
     {
-        "name": "URL - Simple",
+        "name": "URL - Text",
         "specs": [
             {
                 "type": "url",
-                "source": "<HTTP_SERVER>/abc.txt",
-                "contents": "abc\n"
+                "source": "<HTTP_SERVER>/abc.txt"
             }
         ],
         "expected_specs": [
@@ -13,6 +12,23 @@
                 "type": "text",
                 "dest": "abc.txt",
                 "contents": "abc\n"
+            }
+        ]
+    },
+    {
+        "name": "URL - Binary",
+        "use_text": false,
+        "specs": [
+            {
+                "type": "url",
+                "source": "<HTTP_SERVER>/tiny.png"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "base64",
+                "dest": "tiny.png",
+                "contents": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAABmJLR0QA/wD/AP+gvaeTAAAACXBIWXMAAC4jAAAuIwF4pT92AAAAEUlEQVQI12NgYGD4z4AE/gMADwMB/4OExBQAAAAASUVORK5CYII="
             }
         ]
     }
