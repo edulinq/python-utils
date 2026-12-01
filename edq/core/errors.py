@@ -28,6 +28,9 @@ class RetryError(UtilsError):
 
         return False
 
+class UtilsNotImplementedError(NotImplementedError):
+    """ An error for functionality that has not yet been implemented. """
+
 class SerializationError(UtilsError):
     """ An error that occurs during (de)serialization. """
 

@@ -1,40 +1,5 @@
 [
     {
-        "name": "Text - Simple",
-        "specs": [
-            {
-                "type": "text",
-                "dest": "test.txt",
-                "contents": "abc"
-            }
-        ],
-        "expected_specs": [
-            {
-                "type": "text",
-                "dest": "test.txt",
-                "contents": "abc"
-            }
-        ]
-    },
-    {
-        "name": "Text - Empty",
-        "specs": [
-            {
-                "type": "text",
-                "dest": "test.txt",
-                "contents": ""
-            }
-        ],
-        "expected_specs": [
-            {
-                "type": "text",
-                "dest": "test.txt",
-                "contents": ""
-            }
-        ]
-    },
-
-    {
         "name": "Base64 - Simple Read",
         "use_text": false,
         "specs": [
@@ -89,6 +54,450 @@
     },
 
     {
+        "name": "Conflict - Clobber - Base64",
+        "clobber": true,
+        "setup_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "old"
+            }
+        ],
+        "specs": [
+            {
+                "type": "base64",
+                "dest": "test.txt",
+                "contents": "YWJj"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "abc"
+            }
+        ]
+    },
+    {
+        "name": "Conflict - Clobber - Dir",
+        "clobber": true,
+        "setup_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "old"
+            }
+        ],
+        "specs": [
+            {
+                "type": "dir",
+                "dest": "test.txt"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "dir",
+                "dest": "test.txt"
+            }
+        ]
+    },
+    {
+        "name": "Conflict - Clobber - Path",
+        "clobber": true,
+        "setup_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "old"
+            }
+        ],
+        "specs": [
+            {
+                "type": "path",
+                "source": "data/abc.txt",
+                "dest": "test.txt"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "abc\n"
+            }
+        ]
+    },
+    {
+        "name": "Conflict - Clobber - Text",
+        "clobber": true,
+        "setup_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "old"
+            }
+        ],
+        "specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "abc"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "abc"
+            }
+        ]
+    },
+    {
+        "name": "Conflict - No-Clobber - Base64",
+        "clobber": false,
+        "setup_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "old"
+            }
+        ],
+        "specs": [
+            {
+                "type": "base64",
+                "dest": "test.txt",
+                "contents": "YWJj"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "old"
+            }
+        ]
+    },
+    {
+        "name": "Conflict - No-Clobber - Dir",
+        "clobber": false,
+        "setup_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "old"
+            }
+        ],
+        "specs": [
+            {
+                "type": "dir",
+                "dest": "test.txt"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "old"
+            }
+        ]
+    },
+    {
+        "name": "Conflict - No-Clobber - Path",
+        "clobber": false,
+        "setup_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "old"
+            }
+        ],
+        "specs": [
+            {
+                "type": "path",
+                "source": "data/abc.txt",
+                "dest": "test.txt"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "old"
+            }
+        ]
+    },
+    {
+        "name": "Conflict - No-Clobber - Text",
+        "clobber": false,
+        "setup_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "old"
+            }
+        ],
+        "specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "abc"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "old"
+            }
+        ]
+    },
+    {
+        "name": "Conflict - Infer (Non-Dir) - Base64",
+        "setup_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "old"
+            }
+        ],
+        "specs": [
+            {
+                "type": "base64",
+                "dest": "test.txt",
+                "contents": "YWJj"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "abc"
+            }
+        ]
+    },
+    {
+        "name": "Conflict - Infer (Non-Dir) - Dir",
+        "setup_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "old"
+            }
+        ],
+        "specs": [
+            {
+                "type": "dir",
+                "dest": "test.txt"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "dir",
+                "dest": "test.txt"
+            }
+        ]
+    },
+    {
+        "name": "Conflict - Infer (Non-Dir) - Path",
+        "setup_specs": [
+            {
+                "type": "text",
+                "dest": "source.txt",
+                "contents": "abc"
+            },
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "old"
+            }
+        ],
+        "specs": [
+            {
+                "type": "path",
+                "relative_dest_dir": true,
+                "source": "source.txt",
+                "dest": "test.txt"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "source.txt",
+                "contents": "abc"
+            },
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "abc"
+            }
+        ]
+    },
+    {
+        "name": "Conflict - Infer (Non-Dir) - Text",
+        "setup_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "old"
+            }
+        ],
+        "specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "abc"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "abc"
+            }
+        ]
+    },
+
+    {
+        "name": "Conflict - Infer (Dir) - Base64",
+        "setup_specs": [
+            {
+                "type": "dir",
+                "dest": "test"
+            }
+        ],
+        "specs": [
+            {
+                "type": "base64",
+                "dest": "test",
+                "contents": "YWJj"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "test",
+                "contents": "abc"
+            }
+        ]
+    },
+    {
+        "name": "Conflict - Infer (Dir) - Dir",
+        "setup_specs": [
+            {
+                "type": "text",
+                "dest": "test/abc.txt",
+                "contents": "abc"
+            }
+        ],
+        "specs": [
+            {
+                "type": "dir",
+                "dest": "test"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "dir",
+                "dest": "test"
+            },
+            {
+                "type": "text",
+                "dest": "test/abc.txt",
+                "contents": "abc"
+            }
+        ]
+    },
+    {
+        "name": "Conflict - Infer (Dir) - Path",
+        "setup_specs": [
+            {
+                "type": "dir",
+                "dest": "test"
+            },
+            {
+                "type": "text",
+                "dest": "source.txt",
+                "contents": "abc"
+            }
+        ],
+        "specs": [
+            {
+                "type": "path",
+                "relative_dest_dir": true,
+                "source": "source.txt",
+                "dest": "test"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "source.txt",
+                "contents": "abc"
+            },
+            {
+                "type": "dir",
+                "dest": "test"
+            },
+            {
+                "type": "text",
+                "dest": "test/source.txt",
+                "contents": "abc"
+            }
+        ]
+    },
+    {
+        "name": "Conflict - Infer (Dir) - Text",
+        "setup_specs": [
+            {
+                "type": "dir",
+                "dest": "test"
+            }
+        ],
+        "specs": [
+            {
+                "type": "text",
+                "dest": "test",
+                "contents": "abc"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "test",
+                "contents": "abc"
+            }
+        ]
+    },
+
+    {
+        "name": "Conflict - Infer (Dir), Place Inside Dir with Second Conflict",
+        "setup_specs": [
+            {
+                "type": "text",
+                "dest": "test/abc.txt",
+                "contents": "old"
+            }
+        ],
+        "specs": [
+            {
+                "type": "path",
+                "source": "data/abc.txt",
+                "dest": "test"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "dir",
+                "dest": "test"
+            },
+            {
+                "type": "text",
+                "dest": "test/abc.txt",
+                "contents": "abc\n"
+            }
+        ]
+    },
+
+    {
         "name": "Dir - Empty",
         "specs": [
             {
@@ -113,6 +522,86 @@
             }
         ],
         "error_code": 4
+    },
+
+    {
+        "name": "Path - Simple - File",
+        "specs": [
+            {
+                "type": "path",
+                "source": "data/abc.txt",
+                "dest": "test.txt"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "abc\n"
+            }
+        ]
+    },
+    {
+        "name": "Path - Simple - Dir",
+        "specs": [
+            {
+                "type": "path",
+                "source": "data"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "dir",
+                "dest": "data"
+            },
+            {
+                "type": "text",
+                "dest": "data/abc.txt",
+                "contents": "abc\n"
+            }
+        ]
+    },
+    {
+        "name": "Path - Relative Dest",
+        "setup_specs": [
+            {
+                "type": "text",
+                "dest": "source.txt",
+                "contents": "abc"
+            }
+        ],
+        "specs": [
+            {
+                "type": "path",
+                "relative_dest_dir": true,
+                "source": "source.txt",
+                "dest": "test.txt"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "source.txt",
+                "contents": "abc"
+            },
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "abc"
+            }
+        ]
+    },
+    {
+        "name": "Path - Error - No Source",
+        "specs": [
+            {
+                "type": "path",
+                "relative_dest_dir": true,
+                "source": "source.txt",
+                "dest": "test.txt"
+            }
+        ],
+        "error_code": 6
     },
 
     {
@@ -163,51 +652,36 @@
     },
 
     {
-        "name": "Clobber - Clobber",
-        "setup_specs": [
-            {
-                "type": "text",
-                "dest": "test.txt",
-                "contents": "original"
-            }
-        ],
+        "name": "Text - Simple",
         "specs": [
             {
                 "type": "text",
                 "dest": "test.txt",
-                "contents": "new"
+                "contents": "abc"
             }
         ],
         "expected_specs": [
             {
                 "type": "text",
                 "dest": "test.txt",
-                "contents": "new"
+                "contents": "abc"
             }
         ]
     },
     {
-        "name": "Clobber - No Clobber",
-        "clobber": false,
-        "setup_specs": [
-            {
-                "type": "text",
-                "dest": "test.txt",
-                "contents": "original"
-            }
-        ],
+        "name": "Text - Empty",
         "specs": [
             {
                 "type": "text",
                 "dest": "test.txt",
-                "contents": "new"
+                "contents": ""
             }
         ],
         "expected_specs": [
             {
                 "type": "text",
                 "dest": "test.txt",
-                "contents": "original"
+                "contents": ""
             }
         ]
     }

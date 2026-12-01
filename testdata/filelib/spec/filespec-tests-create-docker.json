@@ -1,5 +1,107 @@
 [
     {
+        "name": "Conflict - Clobber - URL",
+        "clobber": true,
+        "setup_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "old"
+            }
+        ],
+        "specs": [
+            {
+                "type": "url",
+                "source": "<HTTP_SERVER>/abc.txt",
+                "dest": "test.txt"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "abc\n"
+            }
+        ]
+    },
+    {
+        "name": "Conflict - No-Clobber - URL",
+        "clobber": false,
+        "setup_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "old"
+            }
+        ],
+        "specs": [
+            {
+                "type": "url",
+                "source": "<HTTP_SERVER>/abc.txt",
+                "dest": "test.txt"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "old"
+            }
+        ]
+    },
+    {
+        "name": "Conflict - Infer (Non-Dir) - URL",
+        "setup_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "old"
+            }
+        ],
+        "specs": [
+            {
+                "type": "url",
+                "source": "<HTTP_SERVER>/abc.txt",
+                "dest": "test.txt"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "abc\n"
+            }
+        ]
+    },
+    {
+        "name": "Conflict - Infer (Dir) - URL",
+        "setup_specs": [
+            {
+                "type": "dir",
+                "dest": "test"
+            }
+        ],
+        "specs": [
+            {
+                "type": "url",
+                "source": "<HTTP_SERVER>/abc.txt",
+                "dest": "test"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "dir",
+                "dest": "test"
+            },
+            {
+                "type": "text",
+                "dest": "test/abc.txt",
+                "contents": "abc\n"
+            }
+        ]
+    },
+
+    {
         "name": "URL - Text",
         "specs": [
             {

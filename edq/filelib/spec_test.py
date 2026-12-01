@@ -51,7 +51,7 @@ class TestFileSpecCreateTestCase(edq.util.serial.DictConverter):
     def __init__(self,
             name: str = '',
             use_text: bool = True,
-            clobber: bool = True,
+            clobber: typing.Union[bool, None] = None,
             error_code: typing.Union[edq.filelib.spec.FileSpecErrorCode, None] = None,
             setup_specs: typing.Union[typing.List[edq.filelib.spec.FileSpec], None] = None,
             specs: typing.Union[typing.List[edq.filelib.spec.FileSpec], None] = None,
@@ -63,7 +63,7 @@ class TestFileSpecCreateTestCase(edq.util.serial.DictConverter):
         self.use_text: bool = use_text
         """ Whether to read the output files as text or binary. """
 
-        self.clobber: bool = clobber
+        self.clobber: typing.Union[bool, None] = clobber
         """ Whether to clobber existing dirents. """
 
         self.error_code: typing.Union[edq.filelib.spec.FileSpecErrorCode, None] = error_code
