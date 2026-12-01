@@ -34,6 +34,11 @@ Clobbering can take one of three values:
 
 Clobbering behavior
 
+globbing
+ - Globs output should be sorted lexicographically by abs path.
+ - Can disable on a per-spec basis.
+ - Hidden bahavior (no hidden).
+
 FileSpec libraries should default to a "clobbering" mode, but allow for a "no-clobber" mode during FileSpec creation.
 If clobbering is active, then any destination with a matching name should be removed at the beginning of the creation operation, and replaced with the created FileSpec.
 Note that this behavior differs from common commands like cp and mv, which will move dirents into a directory if the destination is an existing directory.

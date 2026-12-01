@@ -49,8 +49,7 @@
         "text": "abc",
         "expected": {
             "type": "path",
-            "source": "abc",
-            "dest": "abc"
+            "source": "abc"
         }
     },
     {
@@ -58,8 +57,7 @@
         "text": "path::abc",
         "expected": {
             "type": "path",
-            "source": "abc",
-            "dest": "abc"
+            "source": "abc"
         }
     },
     {
@@ -67,8 +65,7 @@
         "text": "{\"type\": \"path\", \"source\": \"abc\"}",
         "expected": {
             "type": "path",
-            "source": "abc",
-            "dest": "abc"
+            "source": "abc"
         }
     },
 

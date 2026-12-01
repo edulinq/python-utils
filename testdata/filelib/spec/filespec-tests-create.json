@@ -592,12 +592,539 @@
         ]
     },
     {
+        "name": "Path - No Glob - No Dest",
+        "specs": [
+            {
+                "type": "path",
+                "source": "data/abc.txt"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "abc.txt",
+                "contents": "abc\n"
+            }
+        ]
+    },
+    {
+        "name": "Path - Glob - Single - *",
+        "setup_specs": [
+            {
+                "type": "text",
+                "dest": "source1.txt",
+                "contents": "source1"
+            },
+            {
+                "type": "text",
+                "dest": "source2.txt",
+                "contents": "source2"
+            },
+            {
+                "type": "dir",
+                "dest": "out"
+            }
+        ],
+        "specs": [
+            {
+                "type": "path",
+                "relative_dest_dir": true,
+                "source": "source1*",
+                "dest": "out"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "source1.txt",
+                "contents": "source1"
+            },
+            {
+                "type": "text",
+                "dest": "source2.txt",
+                "contents": "source2"
+            },
+            {
+                "type": "dir",
+                "dest": "out"
+            },
+            {
+                "type": "text",
+                "dest": "out/source1.txt",
+                "contents": "source1"
+            }
+        ]
+    },
+    {
+        "name": "Path - Glob - Multiple - ?",
+        "setup_specs": [
+            {
+                "type": "text",
+                "dest": "source1.txt",
+                "contents": "source1"
+            },
+            {
+                "type": "text",
+                "dest": "source2.txt",
+                "contents": "source2"
+            },
+            {
+                "type": "dir",
+                "dest": "out"
+            }
+        ],
+        "specs": [
+            {
+                "type": "path",
+                "relative_dest_dir": true,
+                "source": "source?.txt",
+                "dest": "out"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "source1.txt",
+                "contents": "source1"
+            },
+            {
+                "type": "text",
+                "dest": "source2.txt",
+                "contents": "source2"
+            },
+            {
+                "type": "dir",
+                "dest": "out"
+            },
+            {
+                "type": "text",
+                "dest": "out/source1.txt",
+                "contents": "source1"
+            },
+            {
+                "type": "text",
+                "dest": "out/source2.txt",
+                "contents": "source2"
+            }
+        ]
+    },
+    {
+        "name": "Path - Glob - Multiple - *",
+        "setup_specs": [
+            {
+                "type": "text",
+                "dest": "source1.txt",
+                "contents": "source1"
+            },
+            {
+                "type": "text",
+                "dest": "source2.txt",
+                "contents": "source2"
+            },
+            {
+                "type": "dir",
+                "dest": "out"
+            }
+        ],
+        "specs": [
+            {
+                "type": "path",
+                "relative_dest_dir": true,
+                "source": "*.txt",
+                "dest": "out"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "source1.txt",
+                "contents": "source1"
+            },
+            {
+                "type": "text",
+                "dest": "source2.txt",
+                "contents": "source2"
+            },
+            {
+                "type": "dir",
+                "dest": "out"
+            },
+            {
+                "type": "text",
+                "dest": "out/source1.txt",
+                "contents": "source1"
+            },
+            {
+                "type": "text",
+                "dest": "out/source2.txt",
+                "contents": "source2"
+            }
+        ]
+    },
+    {
+        "name": "Path - Glob - Multiple - Range",
+        "setup_specs": [
+            {
+                "type": "text",
+                "dest": "source1.txt",
+                "contents": "source1"
+            },
+            {
+                "type": "text",
+                "dest": "source2.txt",
+                "contents": "source2"
+            },
+            {
+                "type": "dir",
+                "dest": "out"
+            }
+        ],
+        "specs": [
+            {
+                "type": "path",
+                "relative_dest_dir": true,
+                "source": "source[0-9].txt",
+                "dest": "out"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "source1.txt",
+                "contents": "source1"
+            },
+            {
+                "type": "text",
+                "dest": "source2.txt",
+                "contents": "source2"
+            },
+            {
+                "type": "dir",
+                "dest": "out"
+            },
+            {
+                "type": "text",
+                "dest": "out/source1.txt",
+                "contents": "source1"
+            },
+            {
+                "type": "text",
+                "dest": "out/source2.txt",
+                "contents": "source2"
+            }
+        ]
+    },
+    {
+        "name": "Path - Glob - Single - Literal ?",
+        "setup_specs": [
+            {
+                "type": "text",
+                "dest": "source1.txt",
+                "contents": "source1"
+            },
+            {
+                "type": "text",
+                "dest": "source?.txt",
+                "contents": "source?"
+            }
+        ],
+        "specs": [
+            {
+                "type": "path",
+                "relative_dest_dir": true,
+                "source": "source[?].txt",
+                "dest": "out.txt"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "source1.txt",
+                "contents": "source1"
+            },
+            {
+                "type": "text",
+                "dest": "source?.txt",
+                "contents": "source?"
+            },
+            {
+                "type": "text",
+                "dest": "out.txt",
+                "contents": "source?"
+            }
+        ]
+    },
+    {
+        "name": "Path - Glob - Single - No Dest",
+        "specs": [
+            {
+                "type": "path",
+                "source": "data/*.txt"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "abc.txt",
+                "contents": "abc\n"
+            }
+        ]
+    },
+    {
+        "name": "Path - Glob - Multiple - No Dest",
+        "setup_specs": [
+            {
+                "type": "text",
+                "dest": "source/source1.txt",
+                "contents": "source1"
+            },
+            {
+                "type": "text",
+                "dest": "source/source2.txt",
+                "contents": "source2"
+            }
+        ],
+        "specs": [
+            {
+                "type": "path",
+                "relative_dest_dir": true,
+                "source": "source/*"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "dir",
+                "dest": "source"
+            },
+            {
+                "type": "text",
+                "dest": "source/source1.txt",
+                "contents": "source1"
+            },
+            {
+                "type": "text",
+                "dest": "source/source2.txt",
+                "contents": "source2"
+            },
+            {
+                "type": "text",
+                "dest": "source1.txt",
+                "contents": "source1"
+            },
+            {
+                "type": "text",
+                "dest": "source2.txt",
+                "contents": "source2"
+            }
+        ]
+    },
+    {
+        "name": "Path - Glob - Multiple - Dest Override",
+        "setup_specs": [
+            {
+                "type": "text",
+                "dest": "source/source1.txt",
+                "contents": "source1"
+            },
+            {
+                "type": "text",
+                "dest": "source/source2.txt",
+                "contents": "source2"
+            }
+        ],
+        "specs": [
+            {
+                "type": "path",
+                "relative_dest_dir": true,
+                "source": "source/*",
+                "dest": "out.txt"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "dir",
+                "dest": "source"
+            },
+            {
+                "type": "text",
+                "dest": "source/source1.txt",
+                "contents": "source1"
+            },
+            {
+                "type": "text",
+                "dest": "source/source2.txt",
+                "contents": "source2"
+            },
+            {
+                "type": "text",
+                "dest": "out.txt",
+                "contents": "source2"
+            }
+        ]
+    },
+    {
+        "name": "Path - Glob - Multiple - Single Dest - Copy Empty Dir and Place Inside",
+        "setup_specs": [
+            {
+                "type": "dir",
+                "dest": "source/a"
+            },
+            {
+                "type": "text",
+                "dest": "source/b",
+                "contents": "b"
+            }
+        ],
+        "specs": [
+            {
+                "type": "path",
+                "relative_dest_dir": true,
+                "source": "source/*",
+                "dest": "out"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "dir",
+                "dest": "source"
+            },
+            {
+                "type": "dir",
+                "dest": "source/a"
+            },
+            {
+                "type": "text",
+                "dest": "source/b",
+                "contents": "b"
+            },
+            {
+                "type": "dir",
+                "dest": "out"
+            },
+            {
+                "type": "text",
+                "dest": "out/b",
+                "contents": "b"
+            }
+        ]
+    },
+    {
+        "name": "Path - Glob - Multiple - Single Dest - Copy Non-Empty Dir and Place Inside",
+        "setup_specs": [
+            {
+                "type": "dir",
+                "dest": "source/a"
+            },
+            {
+                "type": "text",
+                "dest": "source/b",
+                "contents": "b"
+            },
+            {
+                "type": "text",
+                "dest": "source/a/abc.txt",
+                "contents": "abc"
+            }
+        ],
+        "specs": [
+            {
+                "type": "path",
+                "relative_dest_dir": true,
+                "source": "source/*",
+                "dest": "out"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "dir",
+                "dest": "source"
+            },
+            {
+                "type": "dir",
+                "dest": "source/a"
+            },
+            {
+                "type": "text",
+                "dest": "source/a/abc.txt",
+                "contents": "abc"
+            },
+            {
+                "type": "text",
+                "dest": "source/b",
+                "contents": "b"
+            },
+            {
+                "type": "dir",
+                "dest": "out"
+            },
+            {
+                "type": "text",
+                "dest": "out/abc.txt",
+                "contents": "abc"
+            },
+            {
+                "type": "text",
+                "dest": "out/b",
+                "contents": "b"
+            }
+        ]
+    },
+    {
+        "name": "Path - Glob - Disable Globbing",
+        "setup_specs": [
+            {
+                "type": "dir",
+                "dest": "out"
+            },
+            {
+                "type": "text",
+                "dest": "source1.txt",
+                "contents": "source1"
+            },
+            {
+                "type": "text",
+                "dest": "source?.txt",
+                "contents": "source?"
+            }
+        ],
+        "specs": [
+            {
+                "type": "path",
+                "relative_dest_dir": true,
+                "no_glob": true,
+                "source": "source?.txt",
+                "dest": "out/"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "source1.txt",
+                "contents": "source1"
+            },
+            {
+                "type": "text",
+                "dest": "source?.txt",
+                "contents": "source?"
+            },
+            {
+                "type": "dir",
+                "dest": "out"
+            },
+            {
+                "type": "text",
+                "dest": "out/source?.txt",
+                "contents": "source?"
+            }
+        ]
+    },
+    {
         "name": "Path - Error - No Source",
         "specs": [
             {
                 "type": "path",
                 "relative_dest_dir": true,
-                "source": "source.txt",
+                "source": "not-exists.txt",
                 "dest": "test.txt"
             }
         ],

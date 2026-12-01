@@ -1,4 +1,5 @@
 import enum
+import glob
 import logging
 import os
 import pathlib
@@ -191,6 +192,7 @@ class FileSpec(edq.util.serial.DictConverter):
             source: typing.Union[str, None] = None,
             _require_empty_source: bool = False,
             dest: typing.Union[str, None] = None,
+            _resolve_empty_dest: bool = True,
             _allow_empty_dest: bool = False,
             **kwargs: typing.Any) -> None:
         if (type is None):
@@ -221,7 +223,7 @@ class FileSpec(edq.util.serial.DictConverter):
 
         dest = edq.util.parse.empty_string_or_null(dest, True)
 
-        if (dest is None):
+        if ((dest is None) and _resolve_empty_dest):
             dest = self.resolve_dest(self.source)
 
         if ((dest is None) and (not _allow_empty_dest)):
@@ -351,10 +353,11 @@ class FileSpec(edq.util.serial.DictConverter):
         dest_dir = os.path.abspath(dest_dir)
         dest_path = self.compute_dest_path(dest_dir)
 
-        self._create_single(base_dir, dest_dir, dest_path, containment_dir, clobber)
+        self._create_single(base_dir, self.source, dest_dir, dest_path, containment_dir, clobber)
 
     def _create_single(self,
             base_dir: str,
+            source: str,
             dest_dir: str,
             dest_path: str,
             containment_dir: typing.Union[str, None] = None,
@@ -378,7 +381,7 @@ class FileSpec(edq.util.serial.DictConverter):
         edq.util.dirent.mkdir(os.path.dirname(dest_path))
 
         if (edq.util.dirent.exists(dest_path)):
-            new_dest_path = self.handle_dest_conflict(clobber, dest_path)
+            new_dest_path = self.handle_dest_conflict(clobber, source, dest_path)
             if (new_dest_path is None):
                 _logger.debug("Destination of FileSpec creation already exists, skipping because of no-clobber: '%s'.", dest_path)
                 return
@@ -386,11 +389,11 @@ class FileSpec(edq.util.serial.DictConverter):
             dest_path = new_dest_path
 
         try:
-            self._create(base_dir, self.source, dest_dir, dest_path)
+            self._create(base_dir, source, dest_dir, dest_path)
         except Exception as ex:
             raise FileSpecIOError('Failed during FileSpec creation IO.') from ex
 
-    def handle_dest_conflict(self, clobber: typing.Union[bool, None], dest_path: str) -> typing.Union[str, None]:
+    def handle_dest_conflict(self, clobber: typing.Union[bool, None], source: str, dest_path: str) -> typing.Union[str, None]:
         """
         Handle a conflict in the destination for this FileSpec.
 
@@ -400,7 +403,7 @@ class FileSpec(edq.util.serial.DictConverter):
 
         # Let the child class decide how to handle this conflict.
         if (clobber is None):
-            return self.infer_conflict_action(dest_path)
+            return self.infer_conflict_action(source, dest_path)
 
         # Clobber/Remove the existing dest.
         if (clobber):
@@ -410,7 +413,7 @@ class FileSpec(edq.util.serial.DictConverter):
         # Leave the existing dest.
         return None
 
-    def infer_conflict_action(self, dest_path: str) -> typing.Union[str, None]:
+    def infer_conflict_action(self, source: str, dest_path: str) -> typing.Union[str, None]:
         """
         Handle a conflict in the destination for this FileSpec when no user input about clobbering has been specified.
         See handle_dest_conflict() for semantics.
@@ -420,18 +423,17 @@ class FileSpec(edq.util.serial.DictConverter):
         edq.util.dirent.remove(dest_path)
         return dest_path
 
-    def _infer_conflict_action_place_inside_dir(self, dest_path: str) -> typing.Union[str, None]:
+    def _infer_conflict_action_place_inside_dir(self, source: str, dest_path: str) -> typing.Union[str, None]:
         """
         A special implementation of infer_conflict_action() that clobbers non-dirs,
         and creates a new dest path inside of dirs (but clobbers and conflicting dirents there).
         """
 
-        # Clobber non-dirs, and place inside dirs.
         if (not edq.util.dirent.is_dir(dest_path)):
             edq.util.dirent.remove(dest_path)
             return dest_path
 
-        new_dest_name = self.resolve_dest(self.source)
+        new_dest_name = self.resolve_dest(source)
         if (new_dest_name is None):
             raise FileSpecIOError('Could not resolve new dest name for FileSpec after encountering an existing dir with the same name.')
 
@@ -508,7 +510,7 @@ class DirFileSpec(FileSpec):
 
         super().__init__(**kwargs)
 
-    def infer_conflict_action(self, dest_path: str) -> typing.Union[str, None]:
+    def infer_conflict_action(self, source: str, dest_path: str) -> typing.Union[str, None]:
         # Leave no-clobber dirs, but clobber files.
         if (edq.util.dirent.is_dir(dest_path)):
             return None
@@ -548,34 +550,26 @@ class GitFileSpec(FileSpec):
 
         return pathlib.PurePosixPath(urllib.parse.urlparse(source).path).name.removesuffix('.git')
 
-    def infer_conflict_action(self, dest_path: str) -> typing.Union[str, None]:
-        return self._infer_conflict_action_place_inside_dir(dest_path)
+    def infer_conflict_action(self, source: str, dest_path: str) -> typing.Union[str, None]:
+        return self._infer_conflict_action_place_inside_dir(source, dest_path)
 
     def _create(self, base_dir: str, source: str, dest_dir: str, dest_path: str) -> None:
         edq.util.git.ensure_repo(source, dest_path, update = True, ref = self.reference, username = self.username, token = self.token)
 
-# TEST - Globs
 class PathFileSpec(FileSpec):
     """
     A FileSpec representing a copy of an existing local dirent.
     """
 
-    # TEST - Tests for dest with and without glob.
-
     def __init__(self,
-            source: typing.Union[str, None] = None,
-            dest: typing.Union[str, None] = None,
             relative_dest_dir: bool = False,
+            no_glob: bool = False,
             **kwargs: typing.Any) -> None:
         kwargs['type'] = FileSpecType.PATH
+        kwargs['_allow_empty_dest'] = True
+        kwargs['_resolve_empty_dest'] = False
 
-        # TEST - What if glob is at the end of the path and no dest is provided.
-
-        dest = edq.util.parse.empty_string_or_null(dest, True)
-        if ((dest is None) and (source is not None)):
-            dest = pathlib.PurePosixPath(source).name
-
-        super().__init__(source = source, dest = dest, **kwargs)
+        super().__init__(**kwargs)
 
         # TEST - Watch this for containment.
         self.relative_dest_dir: bool = relative_dest_dir
@@ -583,22 +577,61 @@ class PathFileSpec(FileSpec):
         When true, use the destination dir instead of the base dir as the relative root.
         """
 
+        self.no_glob: bool = no_glob
+        """ Disable globbing. """
+
     def resolve_dest(self, source: typing.Union[str, None]) -> typing.Union[str, None]:
         if (source is None):
             return None
 
-        return pathlib.PurePosixPath(urllib.parse.urlparse(source).path).name.removesuffix('.git')
+        # Note that this source will always be a system path.
+        return os.path.basename(source)
 
-    def infer_conflict_action(self, dest_path: str) -> typing.Union[str, None]:
-        return self._infer_conflict_action_place_inside_dir(dest_path)
+    def infer_conflict_action(self, source: str, dest_path: str) -> typing.Union[str, None]:
+        return self._infer_conflict_action_place_inside_dir(source, dest_path)
 
+    # Note that the source passed here is the full source system path.
     def _create(self, base_dir: str, source: str, dest_dir: str, dest_path: str) -> None:
+        if (not edq.util.dirent.exists(source)):
+            raise FileSpecIOError(f"Source of path FileSpec (post glob) does not exist: '{self.source}' ('{source}').")
+
+        edq.util.dirent.copy(source, dest_path)
+
+    # Override the high-level create() to manage globs.
+    # Much of the functionality built into FileSpec will have to be overridden to handle globs.
+    def create(self,
+            base_dir: str,
+            dest_dir: str,
+            containment_dir: typing.Union[str, None] = None,
+            clobber: typing.Union[bool, None] = None,
+            ) -> None:
+        base_dir = os.path.abspath(base_dir)
+        dest_dir = os.path.abspath(dest_dir)
+
         relative_root = base_dir
         if (self.relative_dest_dir):
             relative_root = dest_dir
 
-        source_path = self._build_path(relative_root, self.source)
-        edq.util.dirent.copy(source_path, dest_path)
+        base_source_path = self._build_path(relative_root, self.source)
+
+        source_paths = [base_source_path]
+        if (not self.no_glob):
+            source_paths = glob.glob(base_source_path)
+
+        if (len(source_paths) == 0):
+            raise FileSpecIOError(f"Source of path FileSpec does not exist: '{self.source}' ('{base_source_path}').")
+
+        for source_path in sorted(source_paths):
+            dest = self.dest
+
+            # If there is no dest set, infer from source.
+            # Don't use resolve_dest(), since that uses net paths and we have a system path.
+            if (dest == ''):
+                dest = os.path.basename(source_path)
+
+            dest_path = os.path.join(dest_dir, dest)
+
+            self._create_single(base_dir, source_path, dest_dir, dest_path, containment_dir, clobber)
 
 class TextFileSpec(FileSpec):
     """
@@ -639,8 +672,8 @@ class URLFileSpec(FileSpec):
 
         return pathlib.PurePosixPath(urllib.parse.urlparse(source).path).name
 
-    def infer_conflict_action(self, dest_path: str) -> typing.Union[str, None]:
-        return self._infer_conflict_action_place_inside_dir(dest_path)
+    def infer_conflict_action(self, source: str, dest_path: str) -> typing.Union[str, None]:
+        return self._infer_conflict_action_place_inside_dir(source, dest_path)
 
     def _create(self, base_dir: str, source: str, dest_dir: str, dest_path: str) -> None:
         response, _ = edq.net.request.make_get(self.source)
