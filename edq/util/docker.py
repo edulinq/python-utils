@@ -55,3 +55,29 @@ def container_exists(container_name: str) -> bool:
     result = subprocess.run(['docker', 'container', 'inspect', container_name],
             stdout = subprocess.DEVNULL, stderr = subprocess.DEVNULL, check = False)
     return (result.returncode == 0)
+
+def ensure_image(image_name: str) -> bool:
+    """
+    Ensure the named image exists, and try to pull it if does not exist locally.
+    Return true if the image is currently ready,
+    and false if it is not (e.g., it does not exist or could not be pulled.
+    """
+
+    if (image_exists(image_name)):
+        return True
+
+    return pull_image(image_name)
+
+def image_exists(image_name: str) -> bool:
+    """ Return true of the given image exists. """
+
+    result = subprocess.run(['docker', 'image', 'inspect', image_name],
+            stdout = subprocess.DEVNULL, stderr = subprocess.DEVNULL, check = False)
+    return (result.returncode == 0)
+
+def pull_image(image_name: str) -> bool:
+    """ Attemp to pull the given image. """
+
+    result = subprocess.run(['docker', 'image', 'pull', image_name],
+            stdout = subprocess.DEVNULL, stderr = subprocess.DEVNULL, check = False)
+    return (result.returncode == 0)

@@ -314,6 +314,15 @@ class DockerServerRunner(ServerRunner):
     def identify_server(self) ->  bool:
         return edq.util.docker.container_exists(self.container_name)
 
+    # Pull the image before starting the server.
+    def start(self) -> None:
+        if (self._process is not None):
+            return
+
+        edq.util.docker.ensure_image(self.image)
+
+        super().start()
+
 def modify_parser(parser: argparse.ArgumentParser) -> None:
     """ Modify the parser to add arguments for running a server. """
 
