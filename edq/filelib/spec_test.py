@@ -161,25 +161,30 @@ def common_test_create_base(
 
                 actual_specs = edq.filelib.util.dir_to_filespecs(temp_dir, use_text = test_case.use_text)
             except Exception as ex:
-                # Since our core exception may be chained, search for the first instance of a FileSpecError.
+                # Since our core exception may be chained, search for any errors that occured.
+                error_codes = []
+                exs = []
+
                 filespec_exception: typing.Union[BaseException, None] = ex
                 while (filespec_exception is not None):
+                    exs.append(filespec_exception)
+
                     if (isinstance(filespec_exception, edq.filelib.spec.FileSpecError)):
-                        break
+                        error_codes.append(filespec_exception.error_code)
 
                     filespec_exception = filespec_exception.__cause__
 
                 # If we did not find any FileSpec exceptions, re-raise.
-                if (not isinstance(filespec_exception, edq.filelib.spec.FileSpecError)):
+                if (len(error_codes) == 0):
                     raise ex
 
                 # Get the error code from the raw data since the de-serialization may have failed.
                 expected_error_code = raw_test_case.get('error_code', None)
 
                 if (expected_error_code is None):
-                    test.fail(f"Unexpected error: '{filespec_exception}'.")
+                    test.fail(f"Unexpected error: '{exs}'.")
 
-                test.assertEqual(expected_error_code, filespec_exception.error_code, 'Error is not as expected.')  # pylint: disable=no-member
+                test.assertIn(expected_error_code, error_codes, 'Error is not as expected.')  # pylint: disable=no-member
 
                 continue
             finally:

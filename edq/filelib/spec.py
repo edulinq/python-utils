@@ -50,7 +50,10 @@ class FileSpecErrorCode(enum.IntEnum):
     """ An operation broke containment. """
 
     IO = 6
-    """ An error occured during an IO operation. """
+    """ An error occurred during an IO operation. """
+
+    NOT_FOUND = 7
+    """ A component referenced in a FileSpec does not exist. """
 
 class FileSpecError(edq.core.errors.UtilsError):
     """ Errors that occur when working with FileSecs, which have a specific error code defined by the specification. """
@@ -90,6 +93,12 @@ class FileSpecIOError(FileSpecError):
 
     def __init__(self, message: str):
         super().__init__(FileSpecErrorCode.IO, message)
+
+class FileSpecNotFoundError(FileSpecError):
+    """ Errors that occur during IO operations. """
+
+    def __init__(self, message: str):
+        super().__init__(FileSpecErrorCode.NOT_FOUND, message)
 
 class FileSpecType(enum.Enum):
     """ Supported (non-abstract) types of file specs. """
@@ -593,7 +602,7 @@ class PathFileSpec(FileSpec):
     # Note that the source passed here is the full source system path.
     def _create(self, base_dir: str, source: str, dest_dir: str, dest_path: str) -> None:
         if (not edq.util.dirent.exists(source)):
-            raise FileSpecIOError(f"Source of path FileSpec (post glob) does not exist: '{self.source}' ('{source}').")
+            raise FileSpecNotFoundError(f"Source of path FileSpec (post glob) does not exist: '{self.source}' ('{source}').")
 
         edq.util.dirent.copy(source, dest_path)
 
@@ -614,12 +623,17 @@ class PathFileSpec(FileSpec):
 
         base_source_path = self._build_path(relative_root, self.source)
 
-        source_paths = [base_source_path]
-        if (not self.no_glob):
+        # Source paths that are known to exist.
+        source_paths = []
+
+        if (self.no_glob):
+            if (edq.util.dirent.exists(base_source_path)):
+                source_paths.append(base_source_path)
+        else:
             source_paths = glob.glob(base_source_path)
 
         if (len(source_paths) == 0):
-            raise FileSpecIOError(f"Source of path FileSpec does not exist: '{self.source}' ('{base_source_path}').")
+            raise FileSpecNotFoundError(f"Source of path FileSpec does not exist: '{self.source}' ('{base_source_path}').")
 
         for source_path in sorted(source_paths):
             dest = self.dest
@@ -630,6 +644,11 @@ class PathFileSpec(FileSpec):
                 dest = os.path.basename(source_path)
 
             dest_path = os.path.join(dest_dir, dest)
+
+            # Skip files that are the same.
+            if (edq.util.dirent.same_dirent(source_path, dest_path)):
+                _logger.debug("Source and destination of path FileSpec are the same, skipping: '%s'.", source_path)
+                continue
 
             self._create_single(base_dir, source_path, dest_dir, dest_path, containment_dir, clobber)
 
