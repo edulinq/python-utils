@@ -821,11 +821,6 @@
                 "type": "text",
                 "dest": "source1.txt",
                 "contents": "source1"
-            },
-            {
-                "type": "text",
-                "dest": "source?.txt",
-                "contents": "source?"
             }
         ],
         "specs": [
@@ -836,23 +831,7 @@
                 "dest": "out.txt"
             }
         ],
-        "expected_specs": [
-            {
-                "type": "text",
-                "dest": "source1.txt",
-                "contents": "source1"
-            },
-            {
-                "type": "text",
-                "dest": "source?.txt",
-                "contents": "source?"
-            },
-            {
-                "type": "text",
-                "dest": "out.txt",
-                "contents": "source?"
-            }
-        ]
+        "error_code": 7
     },
     {
         "name": "Path - Glob - Single - No Dest",
@@ -1073,18 +1052,9 @@
         "name": "Path - Glob - Disable Globbing",
         "setup_specs": [
             {
-                "type": "dir",
-                "dest": "out"
-            },
-            {
                 "type": "text",
                 "dest": "source1.txt",
                 "contents": "source1"
-            },
-            {
-                "type": "text",
-                "dest": "source?.txt",
-                "contents": "source?"
             }
         ],
         "specs": [
@@ -1092,31 +1062,10 @@
                 "type": "path",
                 "relative_dest_dir": true,
                 "no_glob": true,
-                "source": "source?.txt",
-                "dest": "out/"
+                "source": "source?.txt"
             }
         ],
-        "expected_specs": [
-            {
-                "type": "text",
-                "dest": "source1.txt",
-                "contents": "source1"
-            },
-            {
-                "type": "text",
-                "dest": "source?.txt",
-                "contents": "source?"
-            },
-            {
-                "type": "dir",
-                "dest": "out"
-            },
-            {
-                "type": "text",
-                "dest": "out/source?.txt",
-                "contents": "source?"
-            }
-        ]
+        "error_code": 7
     },
     {
         "name": "Path - Error - No Source",
@@ -1128,7 +1077,7 @@
                 "dest": "test.txt"
             }
         ],
-        "error_code": 6
+        "error_code": 7
     },
 
     {

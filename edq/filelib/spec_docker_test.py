@@ -1,4 +1,5 @@
 import os
+import sys
 import unittest
 
 import edq.filelib.serverrunner
@@ -18,6 +19,10 @@ class TestFileSpecDocker(edq.testing.unittest.BaseTest):
 
     @classmethod
     def setUpClass(cls):
+        # Don't run on Windows.
+        if (sys.platform == 'win32'):
+            raise unittest.SkipTest('Docker test is not available on Windows, skipping test.')
+
         # Check for Docker before running tests.
         if (not edq.util.docker.is_available()):
             raise unittest.SkipTest('Docker is not available, skipping test.')
