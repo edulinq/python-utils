@@ -489,12 +489,7 @@ class FileSpec(edq.util.serial.DictConverter):
         Note that this is only a soft check, and hardened environments should run FileSpecs in a sandbox.
         """
 
-        # TEST
-        print("TEST3: ", dest_path, containment_dir)
-
-        # TEST - Symlinks
-
-        if (not edq.util.dirent.contains_path_or_self(containment_dir, dest_path)):
+        if (not edq.util.dirent.contains_path_or_self(containment_dir, dest_path, follow_symlinks = True)):
             raise FileSpecContainmentError(f"Dest '{self.dest}' ('{dest_path}') breaks containment on '{containment_dir}'.")
 
 class Base64FileSpec(FileSpec):

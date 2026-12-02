@@ -3,6 +3,7 @@ import sys
 import typing
 
 import edq.testing.unittest
+import edq.filelib.spec
 import edq.util.dirent
 
 DIRENT_TYPE_DIR: str = 'dir'
@@ -1140,6 +1141,194 @@ class TestDirent(edq.testing.unittest.BaseTest):
         actual['edq_test_dirent']['symlink_file_empty'] = 'abc123'  # type: ignore[index]
 
         self.assertJSONEqual(expected, actual)
+
+    def test_contains_path_or_self_base(self) -> None:
+        """ Test the base functionality of contains_path_or_self(). """
+
+        # [(name, setup specs, parent (rel to temp dir), path (rel to temp dir), follow synlinks, expected), ...]
+        test_cases: typing.List[typing.Tuple[
+            str,
+            typing.List[edq.filelib.spec.FileSpec],
+            str,
+            str,
+            bool,
+            bool,
+        ]] = [
+            (
+                "Empty",
+                [],
+                ".",
+                ".",
+                False,
+                True,
+            ),
+
+            (
+                "Simple Child - File",
+                [
+                    edq.filelib.spec.TextFileSpec(dest = 'test.txt', contents = 'abc'),
+                ],
+                ".",
+                "test.txt",
+                False,
+                True,
+            ),
+            (
+                "Simple Child - Dir",
+                [
+                    edq.filelib.spec.DirFileSpec(dest = 'test.txt'),
+                ],
+                ".",
+                "test.txt",
+                False,
+                True,
+            ),
+
+            (
+                "Contains Subdir - Inner - File",
+                [
+                    edq.filelib.spec.DirFileSpec(dest = 'a'),
+                    edq.filelib.spec.TextFileSpec(dest = 'a/test.txt', contents = 'abc'),
+                ],
+                "a",
+                "a/test.txt",
+                False,
+                True,
+            ),
+            (
+                "Contains Subdir - Inner - Dir",
+                [
+                    edq.filelib.spec.DirFileSpec(dest = 'a'),
+                    edq.filelib.spec.DirFileSpec(dest = 'a/b'),
+                ],
+                "a",
+                "a/b",
+                False,
+                True,
+            ),
+
+            (
+                "Contains Subdir - Outter - File",
+                [
+                    edq.filelib.spec.DirFileSpec(dest = 'a'),
+                    edq.filelib.spec.TextFileSpec(dest = 'test.txt', contents = 'abc'),
+                ],
+                "a",
+                "test.txt",
+                False,
+                False,
+            ),
+            (
+                "Contains Subdir - Outter - Dir",
+                [
+                    edq.filelib.spec.DirFileSpec(dest = 'a'),
+                    edq.filelib.spec.DirFileSpec(dest = 'b'),
+                ],
+                "a",
+                "b",
+                False,
+                False,
+            ),
+
+            (
+                "Symlink (Broken, Inner) - No Follow",
+                [
+                    edq.filelib.spec.SymlinkFileSpec(dest = 'test.txt', target = 'target.txt'),
+                ],
+                ".",
+                "test.txt",
+                False,
+                True,
+            ),
+            (
+                "Symlink (Broken, Outter) - No Follow",
+                [
+                    edq.filelib.spec.SymlinkFileSpec(dest = 'test.txt', target = '../target.txt'),
+                ],
+                ".",
+                "test.txt",
+                False,
+                True,
+            ),
+            (
+                "Symlink (Inner) - No Follow",
+                [
+                    edq.filelib.spec.TextFileSpec(dest = 'target.txt', contents = 'abc'),
+                    edq.filelib.spec.SymlinkFileSpec(dest = 'test.txt', target = 'target.txt'),
+                ],
+                ".",
+                "test.txt",
+                False,
+                True,
+            ),
+            (
+                "Symlink (Outter) - No Follow",
+                [
+                    edq.filelib.spec.SymlinkFileSpec(dest = 'test', target = '..'),
+                ],
+                ".",
+                "test.txt",
+                False,
+                True,
+            ),
+
+            (
+                "Symlink (Broken, Inner) - Follow",
+                [
+                    edq.filelib.spec.SymlinkFileSpec(dest = 'test.txt', target = 'target.txt'),
+                ],
+                ".",
+                "test.txt",
+                True,
+                True,
+            ),
+            (
+                "Symlink (Broken, Outter) - Follow",
+                [
+                    edq.filelib.spec.SymlinkFileSpec(dest = 'test.txt', target = '../target.txt'),
+                ],
+                ".",
+                "test.txt",
+                True,
+                False,
+            ),
+            (
+                "Symlink (Inner) - Follow",
+                [
+                    edq.filelib.spec.TextFileSpec(dest = 'target.txt', contents = 'abc'),
+                    edq.filelib.spec.SymlinkFileSpec(dest = 'test.txt', target = 'target.txt'),
+                ],
+                ".",
+                "test.txt",
+                True,
+                True,
+            ),
+            (
+                "Symlink (Outter) - Follow",
+                [
+                    edq.filelib.spec.SymlinkFileSpec(dest = 'test', target = '..'),
+                ],
+                ".",
+                "test",
+                True,
+                False,
+            ),
+        ]
+
+        for (i, test_case) in enumerate(test_cases):
+            (name, setup_specs, parent_rel, path_rel, follow_symlinks, expected) = test_case
+
+            with self.subTest(msg = f"Case {i} ('{name}'):"):
+                temp_dir = edq.util.dirent.get_temp_dir('edq-testing-dirent--')
+
+                parent = os.path.join(temp_dir, parent_rel)
+                path = os.path.join(temp_dir, path_rel)
+
+                for spec in setup_specs:
+                    spec.create(temp_dir, temp_dir)
+
+                actual = edq.util.dirent.contains_path_or_self(parent, path, follow_symlinks = follow_symlinks)
+                self.assertEqual(expected, actual)
 
     def _prep_temp_dir(self) -> str:
         return create_test_dir('edq_test_dirent_')

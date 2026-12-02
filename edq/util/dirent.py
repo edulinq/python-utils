@@ -400,7 +400,6 @@ def contains_path_lex(parent: str, child: str) -> bool:
 
     return contains_path(parent, child)
 
-# TEST - Use FileSpecs to test.
 def contains_path_or_self(parent: str, path: str, follow_symlinks: bool = False) -> bool:
     """
     Return true if the path has the given parent (or is the parent itself).
@@ -412,11 +411,20 @@ def contains_path_or_self(parent: str, path: str, follow_symlinks: bool = False)
     This method will recursively walk up the path and its parents to see if they match the suspected parent.
     """
 
+    # If the parent does not exist, it can't contain anything.
+    if (not exists(parent, follow_symlinks = follow_symlinks)):
+        return False
+
     parent = normalize_path(parent)
     path = normalize_path(path)
 
-    if (not exists(parent, follow_symlinks = follow_symlinks)):
-        return False
+    if (follow_symlinks):
+        parent = os.path.realpath(parent)
+        path = os.path.realpath(path)
+
+    # Check if the current path matches the parent.
+    if (same_dirent(parent, path)):
+        return True
 
     # Move up to the child's parent.
     new_path = os.path.dirname(path)
