@@ -127,6 +127,12 @@ class FileSpecType(enum.Enum):
     Corresponds to PathFileSpec.
     """
 
+    SYMLINK = 'symlink'
+    """
+    A symbolic/soft link.
+    Corresponds to SymlinkFileSpec.
+    """
+
     TEXT = 'text'
     """
     A UTF-8 text file.
@@ -150,6 +156,8 @@ class FileSpecType(enum.Enum):
             return GitFileSpec
         elif (self == FileSpecType.PATH):
             return PathFileSpec
+        elif (self == FileSpecType.SYMLINK):
+            return SymlinkFileSpec
         elif (self == FileSpecType.TEXT):
             return TextFileSpec
         elif (self == FileSpecType.URL):
@@ -481,6 +489,9 @@ class FileSpec(edq.util.serial.DictConverter):
         Note that this is only a soft check, and hardened environments should run FileSpecs in a sandbox.
         """
 
+        # TEST
+        print("TEST3: ", dest_path, containment_dir)
+
         # TEST - Symlinks
 
         if (not edq.util.dirent.contains_path_or_self(containment_dir, dest_path)):
@@ -651,6 +662,28 @@ class PathFileSpec(FileSpec):
                 continue
 
             self._create_single(base_dir, source_path, dest_dir, dest_path, containment_dir, clobber)
+
+class SymlinkFileSpec(FileSpec):
+    """
+    A FileSpec representing a symbolic/soft link.
+    """
+
+    def __init__(self,
+            target: typing.Union[str, None] = None,
+            **kwargs: typing.Any) -> None:
+        kwargs['type'] = FileSpecType.SYMLINK
+        kwargs['_require_empty_source'] = True
+
+        super().__init__(**kwargs)
+
+        if (target is None):
+            raise FileSpecUserInputError('No link target specified.')
+
+        self.target: str = target
+        """ The POSIX-style target of the link. """
+
+    def _create(self, base_dir: str, source: str, dest_dir: str, dest_path: str) -> None:
+        os.symlink(str(pathlib.PurePosixPath(self.target)), dest_path)
 
 class TextFileSpec(FileSpec):
     """

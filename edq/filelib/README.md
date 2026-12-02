@@ -9,14 +9,15 @@ TEST
 
 TEST - Table Links
 
-| name   | Python Class   | File Conflict | Dir Conflict | Dest Name Inference | Rough POSIX Command |
-|--------|----------------|---------------|--------------|---------------------|---------------------|
-| base64 | Base64FileSpec | Clobber       | Clobber      | No                  | `echo "YWJj" | base64 -d > test.txt` |
-| dir    | DirFileSpec    | Clobber       | No-Clobber   | No                  | `mkdir -p`          |
-| git    | GitFileSpec    | Clobber       | Place Inside | Basename (- `.git`) | `git clone`         |
-| path   | PathFileSpec   | Clobber       | Place Inside | Basename            | `cp -r`             |
-| text   | TextFileSpec   | Clobber       | Clobber      | No                  | `echo "abc" > test.txt` |
-| url    | URLFileSpec    | Clobber       | Place Inside | Basename (no hash or params) | `curl -o`  |
+| name    | Python Class    | File Conflict | Dir Conflict | Dest Name Inference | Approximate POSIX Command |
+|---------|-----------------|---------------|--------------|---------------------|---------------------------|
+| base64  | Base64FileSpec  | Clobber       | Clobber      | No                  | `echo "YWJj" | base64 -d > test.txt` |
+| dir     | DirFileSpec     | Clobber       | No-Clobber   | No                  | `mkdir -p`                |
+| git     | GitFileSpec     | Clobber       | Place Inside | Basename (- `.git`) | `git clone`               |
+| path    | PathFileSpec    | Clobber       | Place Inside | Basename            | `cp -r`                   |
+| symlink | SymlinkFileSpec | Clobber       | Clobber      | No                  | `ln -s`                   |
+| text    | TextFileSpec    | Clobber       | Clobber      | No                  | `echo "abc" > test.txt`   |
+| url     | URLFileSpec     | Clobber       | Place Inside | Basename (no hash or params) | `curl -o`        |
 
 Conflict Mode
  - Clobber
@@ -45,3 +46,9 @@ Note that this behavior differs from common commands like cp and mv, which will 
 This is because FileSpecs are not operations on dirents, but definitions of dirents.
 
 TEST - Containment mode (supplying a containment dir).
+Checking times:
+ - Check before operation.
+ - Check after (iterate over results) (e.g., path, git)
+   - Delete any breaches (synlinks)?
+
+On a containment breach, we recommend users delete the destination directory for FileSpec creation.

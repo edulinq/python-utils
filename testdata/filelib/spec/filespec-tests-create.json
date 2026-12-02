@@ -127,6 +127,31 @@
         ]
     },
     {
+        "name": "Conflict - Clobber - Symlink",
+        "clobber": true,
+        "setup_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "old"
+            }
+        ],
+        "specs": [
+            {
+                "type": "symlink",
+                "dest": "test.txt",
+                "target": "broken"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "symlink",
+                "dest": "test.txt",
+                "target": "broken"
+            }
+        ]
+    },
+    {
         "name": "Conflict - Clobber - Text",
         "clobber": true,
         "setup_specs": [
@@ -215,6 +240,31 @@
                 "type": "path",
                 "source": "data/abc.txt",
                 "dest": "test.txt"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "old"
+            }
+        ]
+    },
+    {
+        "name": "Conflict - No-Clobber - Symlink",
+        "clobber": false,
+        "setup_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "old"
+            }
+        ],
+        "specs": [
+            {
+                "type": "symlink",
+                "dest": "test.txt",
+                "target": "broken"
             }
         ],
         "expected_specs": [
@@ -332,6 +382,30 @@
         ]
     },
     {
+        "name": "Conflict - Infer (Non-Dir) - Symlink",
+        "setup_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "old"
+            }
+        ],
+        "specs": [
+            {
+                "type": "symlink",
+                "dest": "test.txt",
+                "target": "broken"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "symlink",
+                "dest": "test.txt",
+                "target": "broken"
+            }
+        ]
+    },
+    {
         "name": "Conflict - Infer (Non-Dir) - Text",
         "setup_specs": [
             {
@@ -441,6 +515,29 @@
                 "type": "text",
                 "dest": "test/source.txt",
                 "contents": "abc"
+            }
+        ]
+    },
+    {
+        "name": "Conflict - Infer (Dir) - Symlink",
+        "setup_specs": [
+            {
+                "type": "dir",
+                "dest": "test"
+            }
+        ],
+        "specs": [
+            {
+                "type": "symlink",
+                "dest": "test",
+                "target": "broken"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "symlink",
+                "dest": "test",
+                "target": "broken"
             }
         ]
     },
@@ -1123,6 +1220,80 @@
                 "type": "text",
                 "dest": "a/test.txt",
                 "contents": "abc"
+            }
+        ]
+    },
+
+    {
+        "name": "Symlink - Simple - File",
+        "setup_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "abc"
+            }
+        ],
+        "specs": [
+            {
+                "type": "symlink",
+                "dest": "link",
+                "target": "test.txt"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "abc"
+            },
+            {
+                "type": "symlink",
+                "dest": "link",
+                "target": "test.txt"
+            }
+        ]
+    },
+    {
+        "name": "Symlink - Simple - Dir",
+        "setup_specs": [
+            {
+                "type": "dir",
+                "dest": "test"
+            }
+        ],
+        "specs": [
+            {
+                "type": "symlink",
+                "dest": "link",
+                "target": "test"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "dir",
+                "dest": "test"
+            },
+            {
+                "type": "symlink",
+                "dest": "link",
+                "target": "test"
+            }
+        ]
+    },
+    {
+        "name": "Symlink - Broken",
+        "specs": [
+            {
+                "type": "symlink",
+                "dest": "link",
+                "target": "test.txt"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "symlink",
+                "dest": "link",
+                "target": "test.txt"
             }
         ]
     },

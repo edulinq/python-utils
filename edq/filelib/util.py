@@ -54,9 +54,8 @@ def path_to_filespecs(path: str, use_text: bool = False, strip_prefix: typing.Un
         dest = dest.removeprefix(strip_prefix)
 
     if (os.path.islink(path)):
-        # TEST
-        # return edq.filelib.spec.LinkFileSpec(dest = dest, target = os.readlink(path))
-        return None  # type: ignore
+        target = pathlib.Path(os.readlink(path)).as_posix()
+        return edq.filelib.spec.SymlinkFileSpec(dest = dest, target = target)
     elif (os.path.isdir(path)):
         return edq.filelib.spec.DirFileSpec(dest = dest)
     elif (os.path.isfile(path)):

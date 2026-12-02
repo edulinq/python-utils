@@ -70,7 +70,22 @@
     },
 
     {
-        "name": "Error - Text - Prefix",
+        "name": "Symlink - Error - Prefix",
+        "text": "symlink::abc",
+        "error_code": 3
+    },
+    {
+        "name": "Symlink - JSON",
+        "text": "{\"type\": \"symlink\", \"dest\": \"abc.txt\", \"target\": \"target.txt\"}",
+        "expected": {
+            "type": "symlink",
+            "dest": "abc.txt",
+            "target": "target.txt"
+        }
+    },
+
+    {
+        "name": "Text - Error - Prefix",
         "text": "text::abc",
         "error_code": 3
     },

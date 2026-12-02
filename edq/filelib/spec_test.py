@@ -51,6 +51,7 @@ class TestFileSpecCreateTestCase(edq.util.serial.DictConverter):
     def __init__(self,
             name: str = '',
             use_text: bool = True,
+            check_containment: bool = True,
             clobber: typing.Union[bool, None] = None,
             error_code: typing.Union[edq.filelib.spec.FileSpecErrorCode, None] = None,
             setup_specs: typing.Union[typing.List[edq.filelib.spec.FileSpec], None] = None,
@@ -62,6 +63,9 @@ class TestFileSpecCreateTestCase(edq.util.serial.DictConverter):
 
         self.use_text: bool = use_text
         """ Whether to read the output files as text or binary. """
+
+        self.check_containment: bool = check_containment
+        """ Check for containment using the destination directory. """
 
         self.clobber: typing.Union[bool, None] = clobber
         """ Whether to clobber existing dirents. """
@@ -150,6 +154,13 @@ def common_test_create_base(
             try:
                 test_case = TestFileSpecCreateTestCase.from_dict(raw_test_case)
 
+                containment_dir = None
+                if (test_case.check_containment):
+                    containment_dir = temp_dir
+
+                # TEST
+                containment_dir = None
+
                 for spec in test_case.setup_specs:
                     spec.create(base_data_dir, temp_dir)
 
@@ -157,7 +168,7 @@ def common_test_create_base(
                     if (modify_spec_function is not None):
                         spec = modify_spec_function(spec)
 
-                    spec.create(base_data_dir, temp_dir, clobber = test_case.clobber)
+                    spec.create(base_data_dir, temp_dir, clobber = test_case.clobber, containment_dir = containment_dir)
 
                 actual_specs = edq.filelib.util.dir_to_filespecs(temp_dir, use_text = test_case.use_text)
             except Exception as ex:
