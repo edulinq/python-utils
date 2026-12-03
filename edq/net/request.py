@@ -7,6 +7,7 @@ import urllib.parse
 import urllib3
 
 import requests
+import requests.auth
 
 import edq.core.errors
 import edq.net.exchange
@@ -56,6 +57,8 @@ def make_request(method: str, url: str,
         retries: int = 0,
         https_verification: typing.Union[bool, None] = None,
         request_complete_callback: typing.Union[edq.net.exchange.HTTPExchangeComplete, None] = None,
+        auth_username: typing.Union[str, None] = None,
+        auth_password: typing.Union[str, None] = None,
         **kwargs: typing.Any) -> typing.Tuple[requests.Response, str]:
     """
     Make an HTTP request and return the response object and text body.
@@ -124,6 +127,12 @@ def make_request(method: str, url: str,
         options['params'] = data
     else:
         options['data'] = data
+
+    if (auth_username is not None):
+        if (auth_password is None):
+            auth_password = ''
+
+        options['auth'] = requests.auth.HTTPBasicAuth(auth_username, auth_password)
 
     _logger.debug("Making %s request: '%s' (options = %s).", method, url, options)
     response = _make_request_with_retry(method, url, options, retries)

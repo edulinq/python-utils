@@ -729,10 +729,18 @@ class URLFileSpec(FileSpec):
     """
 
     def __init__(self,
+            username: typing.Union[str, None] = None,
+            password: typing.Union[str, None] = None,
             **kwargs: typing.Any) -> None:
         kwargs['type'] = FileSpecType.URL
 
         super().__init__(**kwargs)
+
+        self.username: typing.Union[str, None] = edq.util.parse.empty_string_or_null(username, True)
+        """ The username to use in HTTP basic auth. """
+
+        self.password: typing.Union[str, None] = edq.util.parse.empty_string_or_null(password, True)
+        """ The password to use in HTTP basic auth. """
 
     def resolve_dest(self, source: typing.Union[str, None]) -> typing.Union[str, None]:
         if (source is None):
@@ -744,5 +752,5 @@ class URLFileSpec(FileSpec):
         return self._infer_conflict_action_place_inside_dir(source, dest_path)
 
     def _create(self, base_dir: str, source: str, dest_dir: str, dest_path: str) -> None:
-        response, _ = edq.net.request.make_get(self.source)
+        response, _ = edq.net.request.make_get(self.source, auth_username = self.username, auth_password = self.password)
         edq.util.dirent.write_file_bytes(dest_path, response.content)

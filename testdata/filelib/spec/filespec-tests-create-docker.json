@@ -178,5 +178,49 @@
                 "contents": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAABmJLR0QA/wD/AP+gvaeTAAAACXBIWXMAAC4jAAAuIwF4pT92AAAAEUlEQVQI12NgYGD4z4AE/gMADwMB/4OExBQAAAAASUVORK5CYII="
             }
         ]
+    },
+    {
+        "name": "URL - Bad Auth",
+        "specs": [
+            {
+                "type": "url",
+                "source": "<HTTP_SERVER>/auth/abc.txt"
+            }
+        ],
+        "error_code": 6
+    },
+    {
+        "name": "URL - Auth, URL",
+        "specs": [
+            {
+                "type": "url",
+                "source": "http://root:password123@<SERVER_ADDRESS>/auth/abc.txt"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "abc.txt",
+                "contents": "abc\n"
+            }
+        ]
+    },
+    {
+        "name": "URL - Auth, Passed",
+        "specs": [
+            {
+                "type": "url",
+                "source": "<HTTP_SERVER>/auth/abc.txt",
+                "username": "root",
+                "password": "password123"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "text",
+                "dest": "abc.txt",
+                "contents": "abc\n"
+            }
+        ]
     }
 ]
