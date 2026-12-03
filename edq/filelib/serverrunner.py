@@ -3,7 +3,7 @@ import typing
 import edq.net.util
 import edq.testing.serverrunner
 
-IMAGE_NAME: str = 'ghcr.io/edulinq/filelib-docker-testdata:0.1.0'
+IMAGE_NAME: str = 'ghcr.io/edulinq/filelib-docker-testdata:0.2.0'
 
 class FileLibTestDataDockerRunner(edq.testing.serverrunner.DockerServerRunner):
     """ A server runner specifically for the Docker image that contains FileLib test data. """

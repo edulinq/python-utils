@@ -102,6 +102,51 @@
     },
 
     {
+        "name": "Git - HTTP, No Auth",
+        "specs": [
+            {
+                "type": "git",
+                "remove_git_dir": true,
+                "source": "<HTTP_SERVER>/git-noauth/repo-readme.git"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "dir",
+                "dest": "repo-readme"
+            },
+            {
+                "type": "text",
+                "dest": "repo-readme/README.md",
+                "contents": "# Repo README\n"
+            }
+        ]
+    },
+    {
+        "name": "Git - HTTP, Auth",
+        "specs": [
+            {
+                "type": "git",
+                "username": "root",
+                "token": "password123",
+                "remove_git_dir": true,
+                "source": "<HTTP_SERVER>/git-auth/repo-readme.git"
+            }
+        ],
+        "expected_specs": [
+            {
+                "type": "dir",
+                "dest": "repo-readme"
+            },
+            {
+                "type": "text",
+                "dest": "repo-readme/README.md",
+                "contents": "# Repo README\n"
+            }
+        ]
+    },
+
+    {
         "name": "URL - Text",
         "specs": [
             {

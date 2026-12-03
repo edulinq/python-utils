@@ -549,6 +549,7 @@ class GitFileSpec(FileSpec):
             reference: typing.Union[str, None] = None,
             username: typing.Union[str, None] = None,
             token: typing.Union[str, None] = None,
+            remove_git_dir: bool = False,
             **kwargs: typing.Any) -> None:
         kwargs['type'] = FileSpecType.GIT
 
@@ -563,6 +564,12 @@ class GitFileSpec(FileSpec):
         self.token: typing.Union[str, None] = edq.util.parse.empty_string_or_null(token, True)
         """ The git token/password to use. """
 
+        self.remove_git_dir: bool = remove_git_dir
+        """
+        Remove the `.git` dir after cloning.
+        This is mostly useful in testing and to save space.
+        """
+
     def resolve_dest(self, source: typing.Union[str, None]) -> typing.Union[str, None]:
         if (source is None):
             return None
@@ -574,6 +581,9 @@ class GitFileSpec(FileSpec):
 
     def _create(self, base_dir: str, source: str, dest_dir: str, dest_path: str) -> None:
         edq.util.git.ensure_repo(source, dest_path, update = True, ref = self.reference, username = self.username, token = self.token)
+
+        if (self.remove_git_dir):
+            edq.util.dirent.remove(os.path.join(dest_path, '.git'))
 
 class PathFileSpec(FileSpec):
     """
