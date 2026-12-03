@@ -180,6 +180,10 @@ class FileSpecType(enum.Enum):
 
         return FileSpecType.parse(text).get_class()
 
+# TEST - Move source out to the classes that need it.
+
+# TEST - Make type aliases for the differnt types of paths: SystemPath & PosixPath
+
 class FileSpec(edq.util.serial.DictConverter):
     """
     FileSpecs (File Specifications) describe dirents that will need to exist at some point in time.
@@ -679,6 +683,13 @@ class SymlinkFileSpec(FileSpec):
 
     def _create(self, base_dir: str, source: str, dest_dir: str, dest_path: str) -> None:
         os.symlink(str(pathlib.PurePosixPath(self.target)), dest_path)
+
+    def _containment_check(self, dest_path: str, containment_dir: str) -> None:
+        super()._containment_check(dest_path, containment_dir)
+
+        target_path = str(pathlib.PurePath(dest_path).parent.joinpath(pathlib.PurePosixPath(self.target)))
+        if (not edq.util.dirent.contains_path_or_self(containment_dir, target_path, follow_symlinks = True)):
+            raise FileSpecContainmentError(f"Link target '{self.target}' ('{target_path}') breaks containment on '{containment_dir}'.")
 
 class TextFileSpec(FileSpec):
     """

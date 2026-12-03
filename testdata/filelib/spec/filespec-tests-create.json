@@ -1331,5 +1331,81 @@
                 "contents": ""
             }
         ]
+    },
+
+    {
+        "name": "Containment - Subdir - Outter File",
+        "containment_dir": "a",
+        "setup_specs": [
+            {
+                "type": "dir",
+                "dest": "a"
+            }
+        ],
+        "specs": [
+            {
+                "type": "text",
+                "dest": "test.txt",
+                "contents": "abc"
+            }
+        ],
+        "error_code": 5
+    },
+    {
+        "name": "Containment - Subdir - Outter Dir",
+        "containment_dir": "a",
+        "setup_specs": [
+            {
+                "type": "dir",
+                "dest": "a"
+            }
+        ],
+        "specs": [
+            {
+                "type": "dir",
+                "dest": "test"
+            }
+        ],
+        "error_code": 5
+    },
+    {
+        "name": "Containment - Subdir - Outter Symlink (Broken)",
+        "containment_dir": "a",
+        "setup_specs": [
+            {
+                "type": "dir",
+                "dest": "a"
+            }
+        ],
+        "specs": [
+            {
+                "type": "symlink",
+                "dest": "test.txt",
+                "target": "a/target.txt"
+            }
+        ],
+        "error_code": 5
+    },
+    {
+        "name": "Containment - Subdir - Inner Symlink (Outter)",
+        "containment_dir": "a",
+        "setup_specs": [
+            {
+                "type": "dir",
+                "dest": "a"
+            }
+        ],
+        "specs": [
+            {
+                "type": "symlink",
+                "dest": "a/test.txt",
+                "target": ".."
+            }
+        ],
+        "error_code": 5
+    },
+
+    {
+        "name": "Empty"
     }
 ]

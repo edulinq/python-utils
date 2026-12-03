@@ -1,4 +1,5 @@
 import os
+import pathlib
 import typing
 
 import edq.filelib.spec
@@ -51,7 +52,7 @@ class TestFileSpecCreateTestCase(edq.util.serial.DictConverter):
     def __init__(self,
             name: str = '',
             use_text: bool = True,
-            check_containment: bool = True,
+            containment_dir: typing.Union[str, None] = '.',
             clobber: typing.Union[bool, None] = None,
             error_code: typing.Union[edq.filelib.spec.FileSpecErrorCode, None] = None,
             setup_specs: typing.Union[typing.List[edq.filelib.spec.FileSpec], None] = None,
@@ -64,8 +65,11 @@ class TestFileSpecCreateTestCase(edq.util.serial.DictConverter):
         self.use_text: bool = use_text
         """ Whether to read the output files as text or binary. """
 
-        self.check_containment: bool = check_containment
-        """ Check for containment using the destination directory. """
+        self.containment_dir: typing.Union[str, None] = containment_dir
+        """
+        The base directory for check containment on (as a POSIX-style path relative to the dest dir).
+        If None, don't check for containment.
+        """
 
         self.clobber: typing.Union[bool, None] = clobber
         """ Whether to clobber existing dirents. """
@@ -135,7 +139,6 @@ class TestFileSpec(edq.testing.unittest.BaseTest):
 
         common_test_create_base(self, TEST_CASES_CREATE_PATH)
 
-# TEST - Do we want some tests that don't check containment?
 def common_test_create_base(
         test: edq.testing.unittest.BaseTest,
         test_cases_path: str,
@@ -155,11 +158,8 @@ def common_test_create_base(
                 test_case = TestFileSpecCreateTestCase.from_dict(raw_test_case)
 
                 containment_dir = None
-                if (test_case.check_containment):
-                    containment_dir = temp_dir
-
-                # TEST
-                containment_dir = None
+                if (test_case.containment_dir is not None):
+                    containment_dir = os.path.abspath(str(pathlib.PurePath(temp_dir).joinpath(pathlib.PurePosixPath(test_case.containment_dir))))
 
                 for spec in test_case.setup_specs:
                     spec.create(base_data_dir, temp_dir)
