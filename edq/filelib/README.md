@@ -5,11 +5,13 @@
 A FileSpec ("file specification") is a portable definition of a file or directory entry to be created.
 A more accurate, but less catchy, name would be "Directory Entry Specification".
 
-TEST
+FileSpecs are defined by the documentation here along with the test cases in [/testdata/filelib/spec](edq/filelib/../../testdata/filelib/spec).
+
+### Types
 
 TEST - Table Links
 
-| name    | Python Class    | File Conflict | Dir Conflict | Dest Name Inference | Approximate POSIX Command |
+| Name    | Python Class    | File Conflict | Dir Conflict | Dest Name Inference | Approximate POSIX Command |
 |---------|-----------------|---------------|--------------|---------------------|---------------------------|
 | base64  | Base64FileSpec  | Clobber       | Clobber      | No                  | `echo "YWJj" | base64 -d > test.txt` |
 | dir     | DirFileSpec     | Clobber       | No-Clobber   | No                  | `mkdir -p`                |
@@ -18,6 +20,43 @@ TEST - Table Links
 | symlink | SymlinkFileSpec | Clobber       | Clobber      | No                  | `ln -s`                   |
 | text    | TextFileSpec    | Clobber       | Clobber      | No                  | `echo "abc" > test.txt`   |
 | url     | URLFileSpec     | Clobber       | Place Inside | Basename (no hash or params) | `curl -o`        |
+
+Conflict behavior will be discussed later in the [FileSpec Creation section](#conflict-behavior).
+
+#### Path
+
+globbing
+ - Globs output should be sorted lexicographically by abs path.
+ - Can disable on a per-spec basis.
+ - Hidden bahavior (no hidden).
+
+### Formats
+
+Plain
+
+JSON
+
+### Errors
+
+| Code | Description | Reference Python Class |
+|------|-------------|------------------------|
+| 1    |
+
+TEST
+
+### FileSpec Creation
+
+| Argument | Type | Optional? | Default Value | Notes |
+|----------|------|----------------|-------|
+| Base Dir        | System Path | No  | n/a |
+| Dest Dir        | System Path | No  | n/a |
+| Containment Dir | System Path | Yes | null |
+| Clobber         | Boolean     | Yes | null (infer mode) |
+
+Implementations may choose their own default values for these arguments.
+Here we will state the default values for this reference implementation.
+
+#### Conflict Behavior
 
 Conflict Mode
  - Clobber
@@ -35,15 +74,16 @@ Clobbering can take one of three values:
 
 Clobbering behavior
 
-globbing
- - Globs output should be sorted lexicographically by abs path.
- - Can disable on a per-spec basis.
- - Hidden bahavior (no hidden).
-
 FileSpec libraries should default to a "clobbering" mode, but allow for a "no-clobber" mode during FileSpec creation.
 If clobbering is active, then any destination with a matching name should be removed at the beginning of the creation operation, and replaced with the created FileSpec.
 Note that this behavior differs from common commands like cp and mv, which will move dirents into a directory if the destination is an existing directory.
 This is because FileSpecs are not operations on dirents, but definitions of dirents.
+
+### Secutiry
+
+Containment
+
+TEST
 
 TEST - Containment mode (supplying a containment dir).
 Checking times:
@@ -53,4 +93,8 @@ Checking times:
 
 On a containment breach, we recommend users delete the destination directory for FileSpec creation.
 
+### Tests
+
 Describe test specification.
+
+[/testdata/filelib/spec](edq/filelib/../../testdata/filelib/spec).

@@ -8,6 +8,7 @@ import typing
 import urllib.parse
 
 import edq.core.errors
+import edq.filelib.errors
 import edq.net.request
 import edq.util.dirent
 import edq.util.encoding
@@ -23,82 +24,6 @@ SIMPLE_TEXT_UTL_PATTERN: re.Pattern = re.compile(r'https?://')
 # TEST - Need to check all dir handling. os.path.isdir() returns true for symlinks (that are linked to dirs).
 
 _logger = logging.getLogger(__name__)
-
-class FileSpecErrorCode(enum.IntEnum):
-    """
-    Codes for the types of errors that can occur with FileSpecs.
-    """
-
-    UNKNOWN = 1
-    """
-    Unknown issue.
-    Should be avoided whenever possible.
-    """
-
-    IMPLEMENTATION = 2
-    """
-    The implementation encountered an error outside of the specification.
-    """
-
-    DESERIALIZATION = 3
-    """ General issues with deserialization. """
-
-    USER_INPUT = 4
-    """ Data specified from the user is erroneous. """
-
-    CONTAINMENT = 5
-    """ An operation broke containment. """
-
-    IO = 6
-    """ An error occurred during an IO operation. """
-
-    NOT_FOUND = 7
-    """ A component referenced in a FileSpec does not exist. """
-
-class FileSpecError(edq.core.errors.UtilsError):
-    """ Errors that occur when working with FileSecs, which have a specific error code defined by the specification. """
-
-    def __init__(self, error_code: FileSpecErrorCode = FileSpecErrorCode.UNKNOWN, message: str = ''):
-        super().__init__(f"Error Code {error_code} -- {message}")
-
-        self.error_code: FileSpecErrorCode = error_code
-        """ The specific error code associated with this error. """
-
-class FileSpecImplementationError(FileSpecError):
-    """ Errors that occur because of the implementation and not the specification. """
-
-    def __init__(self, message: str):
-        super().__init__(FileSpecErrorCode.IMPLEMENTATION, message)
-
-class FileSpecDeserializationError(FileSpecError):
-    """ Errors that occur when deserializing/parsing a FileSpec. """
-
-    def __init__(self, message: str):
-        super().__init__(FileSpecErrorCode.DESERIALIZATION, message)
-
-class FileSpecUserInputError(FileSpecError):
-    """ Errors that arise from bad data provided by a user. """
-
-    def __init__(self, message: str):
-        super().__init__(FileSpecErrorCode.USER_INPUT, message)
-
-class FileSpecContainmentError(FileSpecError):
-    """ Errors that occur when a FileSpec breaks containment. """
-
-    def __init__(self, message: str):
-        super().__init__(FileSpecErrorCode.CONTAINMENT, message)
-
-class FileSpecIOError(FileSpecError):
-    """ Errors that occur during IO operations. """
-
-    def __init__(self, message: str):
-        super().__init__(FileSpecErrorCode.IO, message)
-
-class FileSpecNotFoundError(FileSpecError):
-    """ Errors that occur during IO operations. """
-
-    def __init__(self, message: str):
-        super().__init__(FileSpecErrorCode.NOT_FOUND, message)
 
 class FileSpecType(enum.Enum):
     """ Supported (non-abstract) types of file specs. """
@@ -163,14 +88,14 @@ class FileSpecType(enum.Enum):
         elif (self == FileSpecType.URL):
             return URLFileSpec
         else:
-            raise FileSpecImplementationError(f"Unsupported FileSpec type does not have a class: '{self.value}'.")
+            raise edq.filelib.errors.FileLibImplementationError(f"Unsupported FileSpec type does not have a class: '{self.value}'.")
 
     @staticmethod
     def parse(text: str) -> 'FileSpecType':
         """ Get the enum value associated with this raw file spec type string. """
 
         if (not edq.util.enum.has_value(FileSpecType, text)):
-            raise FileSpecDeserializationError(f"Unknown FileSpec type: '{text}'.")
+            raise edq.filelib.errors.FileLibDeserializationError(f"Unknown FileSpec type: '{text}'.")
 
         return FileSpecType(text)
 
@@ -181,8 +106,6 @@ class FileSpecType(enum.Enum):
         return FileSpecType.parse(text).get_class()
 
 # TEST - Move source out to the classes that need it.
-
-# TEST - Make type aliases for the differnt types of paths: SystemPath & PosixPath
 
 class FileSpec(edq.util.serial.DictConverter):
     """
@@ -217,7 +140,7 @@ class FileSpec(edq.util.serial.DictConverter):
             _allow_empty_dest: bool = False,
             **kwargs: typing.Any) -> None:
         if (type is None):
-            raise FileSpecUserInputError('No FileSpec type provided.')
+            raise edq.filelib.errors.FileLibUserInputError('No FileSpec type provided.')
 
         self.type: FileSpecType = type
         """
@@ -229,9 +152,9 @@ class FileSpec(edq.util.serial.DictConverter):
 
         source = edq.util.parse.empty_string_or_null(source, True)
         if ((source is None) and (not _require_empty_source)):
-            raise FileSpecUserInputError('FileSpec source cannot be null or empty.')
+            raise edq.filelib.errors.FileLibUserInputError('FileSpec source cannot be null or empty.')
         elif ((source is not None) and _require_empty_source):
-            raise FileSpecUserInputError('FileSpec source must be null or empty.')
+            raise edq.filelib.errors.FileLibUserInputError('FileSpec source must be null or empty.')
 
         if (source is None):
             source = ''
@@ -248,7 +171,7 @@ class FileSpec(edq.util.serial.DictConverter):
             dest = self.resolve_dest(self.source)
 
         if ((dest is None) and (not _allow_empty_dest)):
-            raise FileSpecUserInputError('FileSpec dest cannot be null or empty.')
+            raise edq.filelib.errors.FileLibUserInputError('FileSpec dest cannot be null or empty.')
 
         if (dest is None):
             dest = ''
@@ -278,7 +201,7 @@ class FileSpec(edq.util.serial.DictConverter):
 
         text = edq.util.parse.empty_string_or_null(raw_text, True)
         if (text is None):
-            raise FileSpecDeserializationError('FileSpecs cannot be empty strings or null.')
+            raise edq.filelib.errors.FileLibDeserializationError('FileSpecs cannot be empty strings or null.')
 
         if (not text.startswith('{')):
             return FileSpec.parse_simple(text)
@@ -292,7 +215,7 @@ class FileSpec(edq.util.serial.DictConverter):
         try:
             data = edq.util.json.loads(text, strict = strict)
         except Exception as ex:
-            raise FileSpecDeserializationError('Failed to parse FileSpec JSON.') from ex
+            raise edq.filelib.errors.FileLibDeserializationError('Failed to parse FileSpec JSON.') from ex
 
         return FileSpec.from_dict(data)
 
@@ -303,7 +226,7 @@ class FileSpec(edq.util.serial.DictConverter):
             ) -> 'FileSpec':
         raw_type = data.get('type', None)
         if (raw_type is None):
-            raise FileSpecDeserializationError("FileSpec dict is missing a 'type' field.")
+            raise edq.filelib.errors.FileLibDeserializationError("FileSpec dict is missing a 'type' field.")
 
         spec_class = FileSpecType.parse_class(str(raw_type))
         return spec_class.from_pod(data)
@@ -343,7 +266,8 @@ class FileSpec(edq.util.serial.DictConverter):
         elif (spec_type == FileSpecType.URL):
             return URLFileSpec(source = text)
         else:
-            raise FileSpecDeserializationError(f"FileSpec type ('{spec_type.value}') does not support simple string deserialization (use JSON).")
+            raise edq.filelib.errors.FileLibDeserializationError(
+                    f"FileSpec type ('{spec_type.value}') does not support simple string deserialization (use JSON).")
 
     # TEST - Containment base dir? (only a soft containment, for hard containment, use a sandbox like Docker).
     def create(self,
@@ -412,7 +336,7 @@ class FileSpec(edq.util.serial.DictConverter):
         try:
             self._create(base_dir, source, dest_dir, dest_path)
         except Exception as ex:
-            raise FileSpecIOError('Failed during FileSpec creation IO.') from ex
+            raise edq.filelib.errors.FileLibIOError('Failed during FileSpec creation IO.') from ex
 
     def handle_dest_conflict(self, clobber: typing.Union[bool, None], source: str, dest_path: str) -> typing.Union[str, None]:
         """
@@ -456,7 +380,8 @@ class FileSpec(edq.util.serial.DictConverter):
 
         new_dest_name = self.resolve_dest(source)
         if (new_dest_name is None):
-            raise FileSpecIOError('Could not resolve new dest name for FileSpec after encountering an existing dir with the same name.')
+            raise edq.filelib.errors.FileLibIOError(
+                    'Could not resolve new dest name for FileSpec after encountering an existing dir with the same name.')
 
         dest_path = os.path.join(dest_path, new_dest_name)
 
@@ -494,7 +419,7 @@ class FileSpec(edq.util.serial.DictConverter):
         """
 
         if (not edq.util.dirent.contains_path_or_self(containment_dir, dest_path, follow_symlinks = True)):
-            raise FileSpecContainmentError(f"Dest '{self.dest}' ('{dest_path}') breaks containment on '{containment_dir}'.")
+            raise edq.filelib.errors.FileLibContainmentError(f"Dest '{self.dest}' ('{dest_path}') breaks containment on '{containment_dir}'.")
 
 class Base64FileSpec(FileSpec):
     """
@@ -622,7 +547,7 @@ class PathFileSpec(FileSpec):
     # Note that the source passed here is the full source system path.
     def _create(self, base_dir: str, source: str, dest_dir: str, dest_path: str) -> None:
         if (not edq.util.dirent.exists(source)):
-            raise FileSpecNotFoundError(f"Source of path FileSpec (post glob) does not exist: '{self.source}' ('{source}').")
+            raise edq.filelib.errors.FileLibNotFoundError(f"Source of path FileSpec (post glob) does not exist: '{self.source}' ('{source}').")
 
         edq.util.dirent.copy(source, dest_path)
 
@@ -653,7 +578,7 @@ class PathFileSpec(FileSpec):
             source_paths = glob.glob(base_source_path)
 
         if (len(source_paths) == 0):
-            raise FileSpecNotFoundError(f"Source of path FileSpec does not exist: '{self.source}' ('{base_source_path}').")
+            raise edq.filelib.errors.FileLibNotFoundError(f"Source of path FileSpec does not exist: '{self.source}' ('{base_source_path}').")
 
         for source_path in sorted(source_paths):
             dest = self.dest
@@ -686,7 +611,7 @@ class SymlinkFileSpec(FileSpec):
         super().__init__(**kwargs)
 
         if (target is None):
-            raise FileSpecUserInputError('No link target specified.')
+            raise edq.filelib.errors.FileLibUserInputError('No link target specified.')
 
         self.target: str = target
         """ The POSIX-style target of the link. """
@@ -699,7 +624,8 @@ class SymlinkFileSpec(FileSpec):
 
         target_path = str(pathlib.PurePath(dest_path).parent.joinpath(pathlib.PurePosixPath(self.target)))
         if (not edq.util.dirent.contains_path_or_self(containment_dir, target_path, follow_symlinks = True)):
-            raise FileSpecContainmentError(f"Link target '{self.target}' ('{target_path}') breaks containment on '{containment_dir}'.")
+            raise edq.filelib.errors.FileLibContainmentError(
+                    f"Link target '{self.target}' ('{target_path}') breaks containment on '{containment_dir}'.")
 
 class TextFileSpec(FileSpec):
     """

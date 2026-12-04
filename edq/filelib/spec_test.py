@@ -2,6 +2,7 @@ import os
 import pathlib
 import typing
 
+import edq.filelib.errors
 import edq.filelib.spec
 import edq.filelib.util
 import edq.testing.unittest
@@ -24,13 +25,13 @@ class TestFileSpecParseTestCase(edq.util.serial.DictConverter):
     def __init__(self,
             text: str,
             name: str = '',
-            error_code: typing.Union[edq.filelib.spec.FileSpecErrorCode, None] = None,
+            error_code: typing.Union[edq.filelib.errors.FileLibErrorCode, None] = None,
             expected: typing.Union[edq.filelib.spec.FileSpec, None] = None,
             **kwargs: typing.Any) -> None:
         self.name: str = name
         """ The optional name of this test case. """
 
-        self.error_code: typing.Union[edq.filelib.spec.FileSpecErrorCode, None] = error_code
+        self.error_code: typing.Union[edq.filelib.errors.FileLibErrorCode, None] = error_code
         """
         Indicates that an error should be thrown when creating the given FileSpecs.
         If an error occurs (intended or not), then the output will not be checked.
@@ -54,7 +55,7 @@ class TestFileSpecCreateTestCase(edq.util.serial.DictConverter):
             use_text: bool = True,
             containment_dir: typing.Union[str, None] = '.',
             clobber: typing.Union[bool, None] = None,
-            error_code: typing.Union[edq.filelib.spec.FileSpecErrorCode, None] = None,
+            error_code: typing.Union[edq.filelib.errors.FileLibErrorCode, None] = None,
             setup_specs: typing.Union[typing.List[edq.filelib.spec.FileSpec], None] = None,
             specs: typing.Union[typing.List[edq.filelib.spec.FileSpec], None] = None,
             expected_specs: typing.Union[typing.List[edq.filelib.spec.FileSpec], None] = None,
@@ -74,7 +75,7 @@ class TestFileSpecCreateTestCase(edq.util.serial.DictConverter):
         self.clobber: typing.Union[bool, None] = clobber
         """ Whether to clobber existing dirents. """
 
-        self.error_code: typing.Union[edq.filelib.spec.FileSpecErrorCode, None] = error_code
+        self.error_code: typing.Union[edq.filelib.errors.FileLibErrorCode, None] = error_code
         """
         Indicates that an error should be thrown when creating the given FileSpecs.
         If an error occurs (intended or not), then the output will not be checked.
@@ -121,7 +122,7 @@ class TestFileSpec(edq.testing.unittest.BaseTest):
 
                 try:
                     actual = edq.filelib.spec.FileSpec.parse(test_case.text)
-                except edq.filelib.spec.FileSpecError as ex:
+                except edq.filelib.errors.FileLibError as ex:
                     if (test_case.error_code is None):
                         self.fail(f"Unexpected error: '{ex}'.")
 
@@ -180,7 +181,7 @@ def common_test_create_base(
                 while (filespec_exception is not None):
                     exs.append(filespec_exception)
 
-                    if (isinstance(filespec_exception, edq.filelib.spec.FileSpecError)):
+                    if (isinstance(filespec_exception, edq.filelib.errors.FileLibError)):
                         error_codes.append(filespec_exception.error_code)
 
                     filespec_exception = filespec_exception.__cause__
