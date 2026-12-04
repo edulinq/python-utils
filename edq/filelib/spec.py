@@ -1,3 +1,4 @@
+import abc
 import enum
 import glob
 import logging
@@ -116,9 +117,7 @@ class FileSpecType(enum.Enum):
 
         return FileSpecType.parse(text).get_class()
 
-# TEST - Move source out to the classes that need it. - Give specific type when possible (e.g., SerialPath).
-
-class FileSpec(edq.util.serial.DictConverter):
+class FileSpec(abc.ABC, edq.util.serial.DictConverter):
     """
     FileSpecs (File Specifications) describe dirents that will need to exist at some point in time.
     A FileSpec knows how to crate the specified dirent,
@@ -144,11 +143,6 @@ class FileSpec(edq.util.serial.DictConverter):
 
     def __init__(self,
             type: typing.Union[FileSpecType, None] = None,
-            source: typing.Union[str, None] = None,
-            _require_empty_source: bool = False,
-            dest: typing.Union[SerialPath, None] = None,
-            _resolve_empty_dest: bool = True,
-            _allow_empty_dest: bool = False,
             **kwargs: typing.Any) -> None:
         if (type is None):
             raise edq.filelib.errors.FileLibUserInputError('No FileSpec type provided.')
@@ -161,45 +155,15 @@ class FileSpec(edq.util.serial.DictConverter):
         but this field is required for proper deserialization.
         """
 
-        source = edq.util.parse.empty_string_or_null(source, True)
-        if ((source is None) and (not _require_empty_source)):
-            raise edq.filelib.errors.FileLibUserInputError('FileSpec source cannot be null or empty.')
-        elif ((source is not None) and _require_empty_source):
-            raise edq.filelib.errors.FileLibUserInputError('FileSpec source must be null or empty.')
-
-        if (source is None):
-            source = ''
-
-        self.source: str = source
+    @abc.abstractmethod
+    def get_sort_key(self) -> str:
         """
-        The primary content that represents the source of this FileSpec.
-        The exact form of this depends on the child class (e.g., for a PathFileSpec, this is a POSIX-style path).
+        Get a string to sort against.
+        All FileSpecs will sort using this singular key (even when the types do not match.
         """
-
-        dest = edq.util.parse.empty_string_or_null(dest, True)
-
-        if ((dest is None) and _resolve_empty_dest):
-            dest = self.resolve_dest(self.source)
-
-        if ((dest is None) and (not _allow_empty_dest)):
-            raise edq.filelib.errors.FileLibUserInputError('FileSpec dest cannot be null or empty.')
-
-        if (dest is None):
-            dest = ''
-
-        self.dest: SerialPath = dest
-        """ A POSIX-style path pointing to where this FileSpec should write its data. """
-
-    def resolve_dest(self, source: typing.Union[str, None]) -> typing.Union[SerialPath, None]:
-        """
-        Attempt to resolve the dest path/name from a source.
-        Returns None is no resolution is made.
-        """
-
-        return None
 
     def __lt__(self, other: 'FileSpec') -> bool:  # type: ignore[override]
-        return (f"{self.dest}::{self.source}" < f"{other.dest}::{other.source}")
+        return self.get_sort_key() < other.get_sort_key()
 
     @staticmethod
     def parse(raw_text: str, strict_json: bool = True) -> 'FileSpec':
@@ -280,7 +244,7 @@ class FileSpec(edq.util.serial.DictConverter):
             raise edq.filelib.errors.FileLibDeserializationError(
                     f"FileSpec type ('{spec_type.value}') does not support simple string deserialization (use JSON).")
 
-    # TEST - Containment base dir? (only a soft containment, for hard containment, use a sandbox like Docker).
+    @abc.abstractmethod
     def create(self,
             base_dir: SystemPath,
             dest_dir: SystemPath,
@@ -305,39 +269,31 @@ class FileSpec(edq.util.serial.DictConverter):
              ignore it (e.g., dir), clobber it (e.g., text and base64), or place the created dirents inside of the existing dir (e.g., path, url).
         """
 
-        base_dir = os.path.abspath(base_dir)
-        dest_dir = os.path.abspath(dest_dir)
-        dest_path = self.compute_dest_path(dest_dir)
-
-        self._create_single(base_dir, self.source, dest_dir, dest_path, containment_dir, clobber)
-
     def _create_single(self,
             base_dir: SystemPath,
-            source: str,
+            source_info: typing.Union[str, None],
             dest_dir: SystemPath,
             dest_path: SystemPath,
             containment_dir: typing.Union[SystemPath, None] = None,
             clobber: typing.Union[bool, None] = None,
             ) -> None:
         """
-        Create a for a single source/dest.
-        See create() for all semantics.
+        An internal version of create() for paths that are already resolved.
         """
 
         base_dir = os.path.abspath(base_dir)
-
         dest_dir = os.path.abspath(dest_dir)
         dest_path = os.path.abspath(dest_path)
 
         if (containment_dir is not None):
-            self._containment_check(dest_path, containment_dir)
+            self._containment_check(dest_path, os.path.abspath(containment_dir))
 
         edq.util.dirent.mkdir(base_dir)
         edq.util.dirent.mkdir(dest_dir)
         edq.util.dirent.mkdir(os.path.dirname(dest_path))
 
         if (edq.util.dirent.exists(dest_path)):
-            new_dest_path = self.handle_dest_conflict(clobber, source, dest_path)
+            new_dest_path = self.handle_dest_conflict(source_info, clobber, dest_path)
             if (new_dest_path is None):
                 _logger.debug("Destination of FileSpec creation already exists, skipping because of no-clobber: '%s'.", dest_path)
                 return
@@ -345,11 +301,22 @@ class FileSpec(edq.util.serial.DictConverter):
             dest_path = new_dest_path
 
         try:
-            self._create(base_dir, source, dest_dir, dest_path)
+            self._create(base_dir, source_info, dest_dir, dest_path)
         except Exception as ex:
             raise edq.filelib.errors.FileLibIOError('Failed during FileSpec creation IO.') from ex
 
-    def handle_dest_conflict(self, clobber: typing.Union[bool, None], source: str, dest_path: SystemPath) -> typing.Union[SystemPath, None]:
+    @abc.abstractmethod
+    def _create(self, base_dir: SystemPath, source_info: typing.Union[str, None], dest_dir: SystemPath, dest_path: SystemPath) -> None:
+        """
+        The type-specific implementation for the create operation.
+        Users should generally call create() instead.
+        """
+
+    def handle_dest_conflict(self,
+            source_info: typing.Union[str, None],
+            clobber: typing.Union[bool, None],
+            dest_path: SystemPath,
+            ) -> typing.Union[SystemPath, None]:
         """
         Handle a conflict in the destination for this FileSpec.
 
@@ -359,7 +326,7 @@ class FileSpec(edq.util.serial.DictConverter):
 
         # Let the child class decide how to handle this conflict.
         if (clobber is None):
-            return self.infer_conflict_action(source, dest_path)
+            return self.infer_conflict_action(source_info, dest_path)
 
         # Clobber/Remove the existing dest.
         if (clobber):
@@ -369,7 +336,7 @@ class FileSpec(edq.util.serial.DictConverter):
         # Leave the existing dest.
         return None
 
-    def infer_conflict_action(self, source: str, dest_path: SystemPath) -> typing.Union[SystemPath, None]:
+    def infer_conflict_action(self, source_info: typing.Union[str, None], dest_path: SystemPath) -> typing.Union[SystemPath, None]:
         """
         Handle a conflict in the destination for this FileSpec when no user input about clobbering has been specified.
         See handle_dest_conflict() for semantics.
@@ -379,7 +346,10 @@ class FileSpec(edq.util.serial.DictConverter):
         edq.util.dirent.remove(dest_path)
         return dest_path
 
-    def _infer_conflict_action_place_inside_dir(self, source: str, dest_path: SystemPath) -> typing.Union[SystemPath, None]:
+    def _infer_conflict_action_place_inside_dir(self,
+            dest_path: SystemPath,
+            new_dest_name: typing.Union[str, None],
+            ) -> typing.Union[SystemPath, None]:
         """
         A special implementation of infer_conflict_action() that clobbers non-dirs,
         and creates a new dest path inside of dirs (but clobbers and conflicting dirents there).
@@ -389,7 +359,6 @@ class FileSpec(edq.util.serial.DictConverter):
             edq.util.dirent.remove(dest_path)
             return dest_path
 
-        new_dest_name = self.resolve_dest(source)
         if (new_dest_name is None):
             raise edq.filelib.errors.FileLibIOError(
                     'Could not resolve new dest name for FileSpec after encountering an existing dir with the same name.')
@@ -399,27 +368,12 @@ class FileSpec(edq.util.serial.DictConverter):
         edq.util.dirent.remove(dest_path)
         return dest_path
 
-    def _create(self, base_dir: SystemPath, source: str, dest_dir: SystemPath, dest_path: SystemPath) -> None:
-        """
-        The type-specific implementation for the create operation.
-        Users should generally call create() instead.
-
-        All path arguments (`*_dir` and `*_path`) have already been resolved and are absolute system paths.
-        """
-
-        raise edq.core.errors.UtilsNotImplementedError("FileSpec._create()")
-
     def _build_path(self, base_dir: SystemPath, path: SerialPath) -> str:
         """
         Create a system path from a base dir (as a system path) and a child path (as a POSIX path).
         """
 
         return os.path.abspath(str(pathlib.PurePath(base_dir).joinpath(pathlib.PurePosixPath(path))))
-
-    def compute_dest_path(self, dest_dir: SystemPath) -> SystemPath:
-        """ Get the dest for this FileSpec as a system path. """
-
-        return self._build_path(dest_dir, self.dest)
 
     def _containment_check(self, dest_path: SystemPath, containment_dir: SystemPath) -> None:
         """
@@ -430,9 +384,54 @@ class FileSpec(edq.util.serial.DictConverter):
         """
 
         if (not edq.util.dirent.contains_path_or_self(containment_dir, dest_path, follow_symlinks = True)):
-            raise edq.filelib.errors.FileLibContainmentError(f"Dest '{self.dest}' ('{dest_path}') breaks containment on '{containment_dir}'.")
+            raise edq.filelib.errors.FileLibContainmentError(f"Dest '{dest_path}' breaks containment on '{containment_dir}'.")
 
-class Base64FileSpec(FileSpec):
+class SingleDestFileSpec(FileSpec):  # pylint: disable=abstract-method
+    """
+    An abstract FileSpec class that serves as a base for FileSpec child classes that have a single destination.
+    """
+
+    def __init__(self,
+            dest: typing.Union[SerialPath, None] = None,
+            **kwargs: typing.Any) -> None:
+        super().__init__(**kwargs)
+
+        dest = edq.util.parse.empty_string_or_null(dest, True)
+
+        if (dest is None):
+            dest = self.resolve_dest()
+
+        if (dest is None):
+            dest = ''
+
+        self.dest: SerialPath = dest
+        """ A POSIX-style path pointing to where this FileSpec should write its data. """
+
+    def get_sort_key(self) -> str:
+        return self.dest
+
+    def resolve_dest(self) -> typing.Union[SerialPath, None]:
+        """
+        Attempt to resolve the dest path/name from the spec's source.
+        Returns None is no resolution is made.
+        """
+
+        return None
+
+    def create(self,
+            base_dir: SystemPath,
+            dest_dir: SystemPath,
+            containment_dir: typing.Union[SystemPath, None] = None,
+            clobber: typing.Union[bool, None] = None,
+            ) -> None:
+        self._create_single(base_dir, None, dest_dir, self.compute_dest_path(dest_dir), containment_dir, clobber)
+
+    def compute_dest_path(self, dest_dir: SystemPath) -> SystemPath:
+        """ Get the dest for this FileSpec as a system path. """
+
+        return self._build_path(dest_dir, self.dest)
+
+class Base64FileSpec(SingleDestFileSpec):
     """
     A FileSpec representing a binary file along with the base64-encoded content.
     For a text file, it may be easier to use use TextFileSpec (although this can handle it just fine).
@@ -442,7 +441,6 @@ class Base64FileSpec(FileSpec):
             contents: typing.Union[str, None] = None,
             **kwargs: typing.Any) -> None:
         kwargs['type'] = FileSpecType.BASE64
-        kwargs['_require_empty_source'] = True
 
         super().__init__(**kwargs)
 
@@ -451,21 +449,20 @@ class Base64FileSpec(FileSpec):
 
         self.contents: str = contents
 
-    def _create(self, base_dir: SystemPath, source: str, dest_dir: SystemPath, dest_path: SystemPath) -> None:
+    def _create(self, base_dir: SystemPath, source_info: typing.Union[str, None], dest_dir: SystemPath, dest_path: SystemPath) -> None:
         edq.util.dirent.write_file_bytes(dest_path, edq.util.encoding.from_base64(self.contents))
 
-class DirFileSpec(FileSpec):
+class DirFileSpec(SingleDestFileSpec):
     """
     A FileSpec representing a directory.
     """
 
     def __init__(self, **kwargs: typing.Any) -> None:
         kwargs['type'] = FileSpecType.DIR
-        kwargs['_require_empty_source'] = True
 
         super().__init__(**kwargs)
 
-    def infer_conflict_action(self, source: str, dest_path: SystemPath) -> typing.Union[SystemPath, None]:
+    def infer_conflict_action(self, source_info: typing.Union[str, None], dest_path: SystemPath) -> typing.Union[SystemPath, None]:
         # Leave no-clobber dirs, but clobber files.
         if (edq.util.dirent.is_dir(dest_path)):
             return None
@@ -473,15 +470,16 @@ class DirFileSpec(FileSpec):
         edq.util.dirent.remove(dest_path)
         return dest_path
 
-    def _create(self, base_dir: SystemPath, source: str, dest_dir: SystemPath, dest_path: SystemPath) -> None:
+    def _create(self, base_dir: SystemPath, source_info: typing.Union[str, None], dest_dir: SystemPath, dest_path: SystemPath) -> None:
         edq.util.dirent.mkdir(dest_path)
 
-class GitFileSpec(FileSpec):
+class GitFileSpec(SingleDestFileSpec):
     """
     A FileSpec representing a git repository.
     """
 
     def __init__(self,
+            source: typing.Union[str, None] = None,
             reference: typing.Union[str, None] = None,
             username: typing.Union[str, None] = None,
             token: typing.Union[str, None] = None,
@@ -489,7 +487,14 @@ class GitFileSpec(FileSpec):
             **kwargs: typing.Any) -> None:
         kwargs['type'] = FileSpecType.GIT
 
-        super().__init__(**kwargs)
+        source = edq.util.parse.empty_string_or_null(source, True)
+        if (source is None):
+            raise edq.filelib.errors.FileLibUserInputError('Git FileSpec source cannot be null or empty.')
+
+        self.source: str = source
+        """
+        The Git URL to clone.
+        """
 
         self.reference: typing.Union[str, None] = edq.util.parse.empty_string_or_null(reference, True)
         """ The git reference (e.g., branch, commit, tag) to use. """
@@ -506,20 +511,114 @@ class GitFileSpec(FileSpec):
         This is mostly useful in testing and to save space.
         """
 
-    def resolve_dest(self, source: typing.Union[str, None]) -> typing.Union[SerialPath, None]:
-        if (source is None):
+        super().__init__(**kwargs)
+
+    def resolve_dest(self) -> typing.Union[SerialPath, None]:
+        if (self.source is None):
             return None
 
-        return pathlib.PurePosixPath(urllib.parse.urlparse(source).path).name.removesuffix('.git')
+        return pathlib.PurePosixPath(urllib.parse.urlparse(self.source).path).name.removesuffix('.git')
 
-    def infer_conflict_action(self, source: str, dest_path: SystemPath) -> typing.Union[SystemPath, None]:
-        return self._infer_conflict_action_place_inside_dir(source, dest_path)
+    def infer_conflict_action(self, source_info: typing.Union[str, None], dest_path: SystemPath) -> typing.Union[SystemPath, None]:
+        return self._infer_conflict_action_place_inside_dir(dest_path, self.resolve_dest())
 
-    def _create(self, base_dir: SystemPath, source: str, dest_dir: SystemPath, dest_path: SystemPath) -> None:
-        edq.util.git.ensure_repo(source, dest_path, update = True, ref = self.reference, username = self.username, token = self.token)
+    def _create(self, base_dir: SystemPath, source_info: typing.Union[str, None], dest_dir: SystemPath, dest_path: SystemPath) -> None:
+        edq.util.git.ensure_repo(self.source, dest_path, update = True, ref = self.reference, username = self.username, token = self.token)
 
         if (self.remove_git_dir):
             edq.util.dirent.remove(os.path.join(dest_path, '.git'))
+
+class SymlinkFileSpec(SingleDestFileSpec):
+    """
+    A FileSpec representing a symbolic/soft link.
+    """
+
+    def __init__(self,
+            target: typing.Union[SerialPath, None] = None,
+            **kwargs: typing.Any) -> None:
+        kwargs['type'] = FileSpecType.SYMLINK
+
+        super().__init__(**kwargs)
+
+        if (target is None):
+            raise edq.filelib.errors.FileLibUserInputError('No link target specified.')
+
+        self.target: SerialPath = target
+        """ The POSIX-style target of the link. """
+
+    def _create(self, base_dir: SystemPath, source_info: typing.Union[str, None], dest_dir: SystemPath, dest_path: SystemPath) -> None:
+        os.symlink(str(pathlib.PurePosixPath(self.target)), dest_path)
+
+    def _containment_check(self, dest_path: SystemPath, containment_dir: SystemPath) -> None:
+        super()._containment_check(dest_path, containment_dir)
+
+        target_path = str(pathlib.PurePath(dest_path).parent.joinpath(pathlib.PurePosixPath(self.target)))
+        if (not edq.util.dirent.contains_path_or_self(containment_dir, target_path, follow_symlinks = True)):
+            raise edq.filelib.errors.FileLibContainmentError(
+                    f"Link target '{self.target}' ('{target_path}') breaks containment on '{containment_dir}'.")
+
+class TextFileSpec(SingleDestFileSpec):
+    """
+    A FileSpec representing a text file along with the text (UTF-8) content.
+    For a binary file, use Base64FileSpec.
+    """
+
+    def __init__(self,
+            contents: typing.Union[str, None] = None,
+            **kwargs: typing.Any) -> None:
+        kwargs['type'] = FileSpecType.TEXT
+
+        super().__init__(**kwargs)
+
+        if (contents is None):
+            contents = ''
+
+        self.contents: str = contents
+
+    def _create(self, base_dir: SystemPath, source_info: typing.Union[str, None], dest_dir: SystemPath, dest_path: SystemPath) -> None:
+        edq.util.dirent.write_file(dest_path, self.contents, strip = False, newline = False)
+
+class URLFileSpec(SingleDestFileSpec):
+    """
+    A FileSpec representing a URL to fetch via an HTTP GET.
+    """
+
+    def __init__(self,
+            source: typing.Union[str, None] = None,
+            username: typing.Union[str, None] = None,
+            password: typing.Union[str, None] = None,
+            **kwargs: typing.Any) -> None:
+        kwargs['type'] = FileSpecType.URL
+
+        source = edq.util.parse.empty_string_or_null(source, True)
+        if (source is None):
+            raise edq.filelib.errors.FileLibUserInputError('URL FileSpec source cannot be null or empty.')
+
+        self.source: str = source
+        """
+        The HTTP URL to fetch.
+        """
+
+        self.username: typing.Union[str, None] = edq.util.parse.empty_string_or_null(username, True)
+        """ The username to use in HTTP basic auth. """
+
+        self.password: typing.Union[str, None] = edq.util.parse.empty_string_or_null(password, True)
+        """ The password to use in HTTP basic auth. """
+
+        super().__init__(**kwargs)
+
+    def resolve_dest(self) -> typing.Union[SerialPath, None]:
+        if (self.source is None):
+            return None
+
+        return pathlib.PurePosixPath(urllib.parse.urlparse(self.source).path).name
+
+    def infer_conflict_action(self, source_info: typing.Union[str, None], dest_path: SystemPath) -> typing.Union[SystemPath, None]:
+        return self._infer_conflict_action_place_inside_dir(dest_path, self.resolve_dest())
+
+    def _create(self, base_dir: SystemPath, source_info: typing.Union[str, None], dest_dir: SystemPath, dest_path: SystemPath) -> None:
+        response, _ = edq.net.request.make_get(self.source, auth_username = self.username, auth_password = self.password)
+        edq.util.dirent.write_file_bytes(dest_path, response.content)
 
 class PathFileSpec(FileSpec):
     """
@@ -527,14 +626,26 @@ class PathFileSpec(FileSpec):
     """
 
     def __init__(self,
+            source: typing.Union[SerialPath, None] = None,
+            dest: typing.Union[SerialPath, None] = None,
             relative_dest_dir: bool = False,
             no_glob: bool = False,
             **kwargs: typing.Any) -> None:
         kwargs['type'] = FileSpecType.PATH
-        kwargs['_allow_empty_dest'] = True
-        kwargs['_resolve_empty_dest'] = False
 
-        super().__init__(**kwargs)
+        source = edq.util.parse.empty_string_or_null(source, True)
+        if (source is None):
+            raise edq.filelib.errors.FileLibUserInputError('Path FileSpec source cannot be null or empty.')
+
+        self.source: str = source
+        """
+        The source of dirents to copy (may have globs).
+        """
+
+        self.dest: typing.Union[SerialPath, None] = edq.util.parse.empty_string_or_null(dest, True)
+        """
+        The destination to copy the source into.
+        """
 
         # TEST - Watch this for containment.
         self.relative_dest_dir: bool = relative_dest_dir
@@ -545,25 +656,28 @@ class PathFileSpec(FileSpec):
         self.no_glob: bool = no_glob
         """ Disable globbing. """
 
-    def resolve_dest(self, source: typing.Union[str, None]) -> typing.Union[SerialPath, None]:
-        if (source is None):
-            return None
+        super().__init__(**kwargs)
 
-        # Note that this source will always be a system path.
-        return os.path.basename(source)
+    def get_sort_key(self) -> str:
+        return f"{self.dest}::{self.source}"
 
-    def infer_conflict_action(self, source: str, dest_path: SystemPath) -> typing.Union[SystemPath, None]:
-        return self._infer_conflict_action_place_inside_dir(source, dest_path)
+    def infer_conflict_action(self, source_info: typing.Union[str, None], dest_path: SystemPath) -> typing.Union[SystemPath, None]:
+        new_dest_name = None
+        if (source_info is not None):
+            new_dest_name = os.path.basename(source_info)
+
+        return self._infer_conflict_action_place_inside_dir(dest_path, new_dest_name)
 
     # Note that the source passed here is the full source system path.
-    def _create(self, base_dir: SystemPath, source: str, dest_dir: SystemPath, dest_path: SystemPath) -> None:
-        if (not edq.util.dirent.exists(source)):
-            raise edq.filelib.errors.FileLibNotFoundError(f"Source of path FileSpec (post glob) does not exist: '{self.source}' ('{source}').")
+    def _create(self, base_dir: SystemPath, source_info: typing.Union[str, None], dest_dir: SystemPath, dest_path: SystemPath) -> None:
+        if (source_info is None):
+            raise edq.filelib.errors.FileLibImplementationError(f"Source of path FileSpec (post glob) is null: '{self.source}'.")
 
-        edq.util.dirent.copy(source, dest_path)
+        if (not edq.util.dirent.exists(source_info)):
+            raise edq.filelib.errors.FileLibNotFoundError(f"Source of path FileSpec (post glob) does not exist: '{self.source}' ('{source_info}').")
 
-    # Override the high-level create() to manage globs.
-    # Much of the functionality built into FileSpec will have to be overridden to handle globs.
+        edq.util.dirent.copy(source_info, dest_path)
+
     def create(self,
             base_dir: SystemPath,
             dest_dir: SystemPath,
@@ -595,8 +709,8 @@ class PathFileSpec(FileSpec):
             dest = self.dest
 
             # If there is no dest set, infer from source.
-            # Don't use resolve_dest(), since that uses net paths and we have a system path.
-            if (dest == ''):
+            # Don't use the same tactic as resolve_dest(), since that uses net paths and we have a system path.
+            if (dest is None):
                 dest = os.path.basename(source_path)
 
             dest_path = os.path.join(dest_dir, dest)
@@ -607,87 +721,3 @@ class PathFileSpec(FileSpec):
                 continue
 
             self._create_single(base_dir, source_path, dest_dir, dest_path, containment_dir, clobber)
-
-class SymlinkFileSpec(FileSpec):
-    """
-    A FileSpec representing a symbolic/soft link.
-    """
-
-    def __init__(self,
-            target: typing.Union[SerialPath, None] = None,
-            **kwargs: typing.Any) -> None:
-        kwargs['type'] = FileSpecType.SYMLINK
-        kwargs['_require_empty_source'] = True
-
-        super().__init__(**kwargs)
-
-        if (target is None):
-            raise edq.filelib.errors.FileLibUserInputError('No link target specified.')
-
-        self.target: SerialPath = target
-        """ The POSIX-style target of the link. """
-
-    def _create(self, base_dir: SystemPath, source: str, dest_dir: SystemPath, dest_path: SystemPath) -> None:
-        os.symlink(str(pathlib.PurePosixPath(self.target)), dest_path)
-
-    def _containment_check(self, dest_path: SystemPath, containment_dir: SystemPath) -> None:
-        super()._containment_check(dest_path, containment_dir)
-
-        target_path = str(pathlib.PurePath(dest_path).parent.joinpath(pathlib.PurePosixPath(self.target)))
-        if (not edq.util.dirent.contains_path_or_self(containment_dir, target_path, follow_symlinks = True)):
-            raise edq.filelib.errors.FileLibContainmentError(
-                    f"Link target '{self.target}' ('{target_path}') breaks containment on '{containment_dir}'.")
-
-class TextFileSpec(FileSpec):
-    """
-    A FileSpec representing a text file along with the text (UTF-8) content.
-    For a binary file, use Base64FileSpec.
-    """
-
-    def __init__(self,
-            contents: typing.Union[str, None] = None,
-            **kwargs: typing.Any) -> None:
-        kwargs['type'] = FileSpecType.TEXT
-        kwargs['_require_empty_source'] = True
-
-        super().__init__(**kwargs)
-
-        if (contents is None):
-            contents = ''
-
-        self.contents: str = contents
-
-    def _create(self, base_dir: SystemPath, source: str, dest_dir: SystemPath, dest_path: SystemPath) -> None:
-        edq.util.dirent.write_file(dest_path, self.contents, strip = False, newline = False)
-
-class URLFileSpec(FileSpec):
-    """
-    A FileSpec representing a URL to fetch.
-    """
-
-    def __init__(self,
-            username: typing.Union[str, None] = None,
-            password: typing.Union[str, None] = None,
-            **kwargs: typing.Any) -> None:
-        kwargs['type'] = FileSpecType.URL
-
-        super().__init__(**kwargs)
-
-        self.username: typing.Union[str, None] = edq.util.parse.empty_string_or_null(username, True)
-        """ The username to use in HTTP basic auth. """
-
-        self.password: typing.Union[str, None] = edq.util.parse.empty_string_or_null(password, True)
-        """ The password to use in HTTP basic auth. """
-
-    def resolve_dest(self, source: typing.Union[str, None]) -> typing.Union[SerialPath, None]:
-        if (source is None):
-            return None
-
-        return pathlib.PurePosixPath(urllib.parse.urlparse(source).path).name
-
-    def infer_conflict_action(self, source: str, dest_path: SystemPath) -> typing.Union[SystemPath, None]:
-        return self._infer_conflict_action_place_inside_dir(source, dest_path)
-
-    def _create(self, base_dir: SystemPath, source: str, dest_dir: SystemPath, dest_path: SystemPath) -> None:
-        response, _ = edq.net.request.make_get(self.source, auth_username = self.username, auth_password = self.password)
-        edq.util.dirent.write_file_bytes(dest_path, response.content)

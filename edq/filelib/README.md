@@ -30,6 +30,10 @@ globbing
  - Can disable on a per-spec basis.
  - Hidden bahavior (no hidden).
 
+ #### URL
+
+ HTTP GET
+
 ### Formats
 
 Plain

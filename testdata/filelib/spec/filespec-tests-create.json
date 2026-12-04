@@ -609,17 +609,6 @@
             }
         ]
     },
-    {
-        "name": "Dir - Error - Non-Empty Source",
-        "specs": [
-            {
-                "type": "dir",
-                "dest": "test",
-                "source": "test"
-            }
-        ],
-        "error_code": 4
-    },
 
     {
         "name": "Path - Simple - File",

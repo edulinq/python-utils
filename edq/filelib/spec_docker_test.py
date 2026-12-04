@@ -39,8 +39,12 @@ class TestFileSpecDocker(edq.testing.unittest.BaseTest):
 
         # Update slugs with real servers.
         def update_slugs(spec: edq.filelib.spec.FileSpec) -> edq.filelib.spec.FileSpec:
+            if (not isinstance(spec, (edq.filelib.spec.GitFileSpec, edq.filelib.spec.URLFileSpec))):
+                return spec
+
             spec.source = spec.source.replace(HTTP_SERVER_SLUG, f"http://127.0.0.1:{TestFileSpecDocker.server_runner.http_port}")
             spec.source = spec.source.replace(SERVER_ADDRESS_SLUG, f"127.0.0.1:{TestFileSpecDocker.server_runner.http_port}")
+
             return spec
 
         edq.filelib.spec_test.common_test_create_base(self, TEST_CASES_CREATE_DOCKER_PATH, modify_spec_function = update_slugs)
