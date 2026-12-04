@@ -145,6 +145,42 @@
             }
         ]
     },
+    {
+        "name": "Git - HTTP, Bad Auth",
+        "specs": [
+            {
+                "type": "git",
+                "username": "root",
+                "token": "ZZZ",
+                "remove_git_dir": true,
+                "source": "<HTTP_SERVER>/git-auth/repo-readme.git"
+            }
+        ],
+        "error_code": 6
+    },
+    {
+        "name": "Git - HTTP, Not Found",
+        "specs": [
+            {
+                "type": "git",
+                "remove_git_dir": true,
+                "source": "<HTTP_SERVER>/git-noauth/ZZZ.git"
+            }
+        ],
+        "error_code": 7
+    },
+    {
+        "name": "Git - Containment",
+        "containment_dir": "containment-symlink",
+        "specs": [
+            {
+                "type": "git",
+                "remove_git_dir": true,
+                "source": "<HTTP_SERVER>/git-noauth/containment-symlink.git"
+            }
+        ],
+        "error_code": 5
+    },
 
     {
         "name": "URL - Text",
@@ -222,5 +258,15 @@
                 "contents": "abc\n"
             }
         ]
+    },
+    {
+        "name": "URL - Not Found",
+        "specs": [
+            {
+                "type": "url",
+                "source": "<HTTP_SERVER>/ZZZ.txt"
+            }
+        ],
+        "error_code": 7
     }
 ]

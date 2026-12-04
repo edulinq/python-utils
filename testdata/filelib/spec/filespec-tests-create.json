@@ -1393,6 +1393,59 @@
         ],
         "error_code": 5
     },
+    {
+        "name": "Containment - Path Contains Symlink (Outter)",
+        "containment_dir": "a",
+        "setup_specs": [
+            {
+                "type": "dir",
+                "dest": "a/b"
+            },
+            {
+                "type": "symlink",
+                "dest": "a/b/link",
+                "target": ".."
+            }
+        ],
+        "specs": [
+            {
+                "type": "path",
+                "relative_dest_dir": true,
+                "source": "a/b/link",
+                "dest": "a/link"
+            }
+        ],
+        "error_code": 5
+    },
+    {
+        "name": "Containment - Path (Glob) Contains Symlink (Outter)",
+        "containment_dir": "a",
+        "setup_specs": [
+            {
+                "type": "dir",
+                "dest": "a/b"
+            },
+            {
+                "type": "symlink",
+                "dest": "a/b/link-bad",
+                "target": ".."
+            },
+            {
+                "type": "symlink",
+                "dest": "a/b/link-good",
+                "target": "."
+            }
+        ],
+        "specs": [
+            {
+                "type": "path",
+                "relative_dest_dir": true,
+                "source": "a/b/*",
+                "dest": "a/"
+            }
+        ],
+        "error_code": 5
+    },
 
     {
         "name": "Empty"

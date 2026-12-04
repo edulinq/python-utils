@@ -1,12 +1,15 @@
 import abc
 import enum
 import glob
+import http
 import logging
 import os
 import pathlib
 import re
 import typing
 import urllib.parse
+
+import requests
 
 import edq.core.errors
 import edq.filelib.errors
@@ -21,8 +24,6 @@ import edq.util.serial
 
 SIMPLE_TEXT_SEP: str = '::'
 SIMPLE_TEXT_UTL_PATTERN: re.Pattern = re.compile(r'https?://')
-
-# TEST - Need to check all dir handling. os.path.isdir() returns true for symlinks (that are linked to dirs).
 
 _logger = logging.getLogger(__name__)
 
@@ -301,12 +302,18 @@ class FileSpec(abc.ABC, edq.util.serial.DictConverter):
             dest_path = new_dest_path
 
         try:
-            self._create(base_dir, source_info, dest_dir, dest_path)
+            self._create(base_dir, source_info, dest_dir, dest_path, containment_dir)
         except Exception as ex:
             raise edq.filelib.errors.FileLibIOError('Failed during FileSpec creation IO.') from ex
 
     @abc.abstractmethod
-    def _create(self, base_dir: SystemPath, source_info: typing.Union[str, None], dest_dir: SystemPath, dest_path: SystemPath) -> None:
+    def _create(self,
+            base_dir: SystemPath,
+            source_info: typing.Union[str, None],
+            dest_dir: SystemPath,
+            dest_path: SystemPath,
+            containment_dir: typing.Union[str, None],
+            ) -> None:
         """
         The type-specific implementation for the create operation.
         Users should generally call create() instead.
@@ -449,7 +456,13 @@ class Base64FileSpec(SingleDestFileSpec):
 
         self.contents: str = contents
 
-    def _create(self, base_dir: SystemPath, source_info: typing.Union[str, None], dest_dir: SystemPath, dest_path: SystemPath) -> None:
+    def _create(self,
+            base_dir: SystemPath,
+            source_info: typing.Union[str, None],
+            dest_dir: SystemPath,
+            dest_path: SystemPath,
+            containment_dir: typing.Union[str, None],
+            ) -> None:
         edq.util.dirent.write_file_bytes(dest_path, edq.util.encoding.from_base64(self.contents))
 
 class DirFileSpec(SingleDestFileSpec):
@@ -470,7 +483,13 @@ class DirFileSpec(SingleDestFileSpec):
         edq.util.dirent.remove(dest_path)
         return dest_path
 
-    def _create(self, base_dir: SystemPath, source_info: typing.Union[str, None], dest_dir: SystemPath, dest_path: SystemPath) -> None:
+    def _create(self,
+            base_dir: SystemPath,
+            source_info: typing.Union[str, None],
+            dest_dir: SystemPath,
+            dest_path: SystemPath,
+            containment_dir: typing.Union[str, None],
+            ) -> None:
         edq.util.dirent.mkdir(dest_path)
 
 class GitFileSpec(SingleDestFileSpec):
@@ -522,11 +541,27 @@ class GitFileSpec(SingleDestFileSpec):
     def infer_conflict_action(self, source_info: typing.Union[str, None], dest_path: SystemPath) -> typing.Union[SystemPath, None]:
         return self._infer_conflict_action_place_inside_dir(dest_path, self.resolve_dest())
 
-    def _create(self, base_dir: SystemPath, source_info: typing.Union[str, None], dest_dir: SystemPath, dest_path: SystemPath) -> None:
-        edq.util.git.ensure_repo(self.source, dest_path, update = True, ref = self.reference, username = self.username, token = self.token)
+    def _create(self,
+            base_dir: SystemPath,
+            source_info: typing.Union[str, None],
+            dest_dir: SystemPath,
+            dest_path: SystemPath,
+            containment_dir: typing.Union[str, None],
+            ) -> None:
+        try:
+            edq.util.git.ensure_repo(self.source, dest_path, update = True, ref = self.reference, username = self.username, token = self.token)
+        except Exception as ex:
+            if (' not found' in getattr(ex, 'stderr', '')):
+                raise edq.filelib.errors.FileLibNotFoundError(f"Could not find Git repo: '{self.source}'.") from ex
+
+            raise ex
 
         if (self.remove_git_dir):
             edq.util.dirent.remove(os.path.join(dest_path, '.git'))
+
+        # Check for a containment breach after the clone.
+        # A link that breaks containment may live inside the repo.
+        _existing_containment_check(dest_path, containment_dir)
 
 class SymlinkFileSpec(SingleDestFileSpec):
     """
@@ -546,7 +581,13 @@ class SymlinkFileSpec(SingleDestFileSpec):
         self.target: SerialPath = target
         """ The POSIX-style target of the link. """
 
-    def _create(self, base_dir: SystemPath, source_info: typing.Union[str, None], dest_dir: SystemPath, dest_path: SystemPath) -> None:
+    def _create(self,
+            base_dir: SystemPath,
+            source_info: typing.Union[str, None],
+            dest_dir: SystemPath,
+            dest_path: SystemPath,
+            containment_dir: typing.Union[str, None],
+            ) -> None:
         os.symlink(str(pathlib.PurePosixPath(self.target)), dest_path)
 
     def _containment_check(self, dest_path: SystemPath, containment_dir: SystemPath) -> None:
@@ -575,7 +616,13 @@ class TextFileSpec(SingleDestFileSpec):
 
         self.contents: str = contents
 
-    def _create(self, base_dir: SystemPath, source_info: typing.Union[str, None], dest_dir: SystemPath, dest_path: SystemPath) -> None:
+    def _create(self,
+            base_dir: SystemPath,
+            source_info: typing.Union[str, None],
+            dest_dir: SystemPath,
+            dest_path: SystemPath,
+            containment_dir: typing.Union[str, None],
+            ) -> None:
         edq.util.dirent.write_file(dest_path, self.contents, strip = False, newline = False)
 
 class URLFileSpec(SingleDestFileSpec):
@@ -616,8 +663,22 @@ class URLFileSpec(SingleDestFileSpec):
     def infer_conflict_action(self, source_info: typing.Union[str, None], dest_path: SystemPath) -> typing.Union[SystemPath, None]:
         return self._infer_conflict_action_place_inside_dir(dest_path, self.resolve_dest())
 
-    def _create(self, base_dir: SystemPath, source_info: typing.Union[str, None], dest_dir: SystemPath, dest_path: SystemPath) -> None:
-        response, _ = edq.net.request.make_get(self.source, auth_username = self.username, auth_password = self.password)
+    def _create(self,
+            base_dir: SystemPath,
+            source_info: typing.Union[str, None],
+            dest_dir: SystemPath,
+            dest_path: SystemPath,
+            containment_dir: typing.Union[str, None],
+            ) -> None:
+
+        try:
+            response, _ = edq.net.request.make_get(self.source, auth_username = self.username, auth_password = self.password)
+        except requests.HTTPError as ex:
+            if ((ex.response is not None) and (ex.response.status_code == http.HTTPStatus.NOT_FOUND)):
+                raise edq.filelib.errors.FileLibNotFoundError(f"Server responded with 404 (Not Found) for URL: '{self.source}'.") from ex
+
+            raise ex
+
         edq.util.dirent.write_file_bytes(dest_path, response.content)
 
 class PathFileSpec(FileSpec):
@@ -647,7 +708,6 @@ class PathFileSpec(FileSpec):
         The destination to copy the source into.
         """
 
-        # TEST - Watch this for containment.
         self.relative_dest_dir: bool = relative_dest_dir
         """
         When true, use the destination dir instead of the base dir as the relative root.
@@ -669,7 +729,13 @@ class PathFileSpec(FileSpec):
         return self._infer_conflict_action_place_inside_dir(dest_path, new_dest_name)
 
     # Note that the source passed here is the full source system path.
-    def _create(self, base_dir: SystemPath, source_info: typing.Union[str, None], dest_dir: SystemPath, dest_path: SystemPath) -> None:
+    def _create(self,
+            base_dir: SystemPath,
+            source_info: typing.Union[str, None],
+            dest_dir: SystemPath,
+            dest_path: SystemPath,
+            containment_dir: typing.Union[str, None],
+            ) -> None:
         if (source_info is None):
             raise edq.filelib.errors.FileLibImplementationError(f"Source of path FileSpec (post glob) is null: '{self.source}'.")
 
@@ -677,6 +743,10 @@ class PathFileSpec(FileSpec):
             raise edq.filelib.errors.FileLibNotFoundError(f"Source of path FileSpec (post glob) does not exist: '{self.source}' ('{source_info}').")
 
         edq.util.dirent.copy(source_info, dest_path)
+
+        # Check for a containment breach after the destination has been created.
+        # Not all types of dirents can be checked before creation (unless we explicitly iterate each one before).
+        _existing_containment_check(dest_path, containment_dir)
 
     def create(self,
             base_dir: SystemPath,
@@ -721,3 +791,25 @@ class PathFileSpec(FileSpec):
                 continue
 
             self._create_single(base_dir, source_path, dest_dir, dest_path, containment_dir, clobber)
+
+def _existing_containment_check(path: SystemPath, containment_dir: typing.Union[SystemPath, None], depth: int = 0) -> None:
+    """
+    Check an existing dirent for a containment breach.
+    Raise a edq.filelib.errors.FileLibContainmentError on breach.
+
+    If the path points to a dir, it will be recursivley checked.
+    If the path points to a link, the link target will be check.
+    """
+
+    if (containment_dir is None):
+        return
+
+    if (depth >= edq.util.dirent.DEPTH_LIMIT):
+        raise edq.core.errors.IOError("Depth limit reached when checking containment.")
+
+    if (not edq.util.dirent.contains_path_or_self(containment_dir, path, follow_symlinks = True)):
+        raise edq.filelib.errors.FileLibContainmentError(f"Path '{path}' breaks containment on '{containment_dir}'.")
+
+    if (edq.util.dirent.is_dir(path)):
+        for dirent in os.listdir(path):
+            _existing_containment_check(os.path.join(path, dirent), containment_dir, depth + 1)
