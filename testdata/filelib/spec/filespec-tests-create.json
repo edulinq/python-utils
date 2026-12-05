@@ -6,14 +6,14 @@
             {
                 "type": "text",
                 "dest": "test.txt",
-                "contents": "abc"
+                "contents": "abc\n"
             }
         ],
         "expected_specs": [
             {
                 "type": "base64",
                 "dest": "test.txt",
-                "contents": "YWJj"
+                "contents": "YWJjCg=="
             }
         ]
     },
