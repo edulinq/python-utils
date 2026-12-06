@@ -43,7 +43,7 @@ The "Dest Name Inference" column describes how the FileSpec will infer the name 
 The Base64 FileSpec creates a file (binary or text) using a provided [base64-encoded](https://en.wikipedia.org/wiki/Base64) contents.
 To create text files, it will usually be easier to use [Text FileSpecs](#text).
 
-| Argument | Type   | Optional? | Default Value | Notes |
+| Field    | Type   | Optional? | Default Value | Notes |
 |----------|--------|-----------|---------------|-------|
 | type     | string | No        | n/a           | Must be "base64". |
 | dest     | string | No        | n/a           | Where the file will be created. |
@@ -75,7 +75,7 @@ The Dir FileSpec ensures a directory with the given name exists.
 If the directory does not exist, an empty one will be created.
 If the directory already exists, nothing will be done.
 
-| Argument | Type   | Optional? | Default Value | Notes |
+| Field    | Type   | Optional? | Default Value | Notes |
 |----------|--------|-----------|---------------|-------|
 | type     | string | No        | n/a           | Must be "dir". |
 | dest     | string | No        | n/a           | Where the dir will be created. |
@@ -94,7 +94,7 @@ The following Dir FileSpec creates a dir with the name `foo`.
 The Git FileSpec clones a [Git](https://en.wikipedia.org/wiki/Git) repository at the given location.
 The specified path can be anything accepted by the `git clone` command (e.g., an HTTP URL, SSH URL, or filesystem path).
 
-| Argument       | Type    | Optional? | Default Value  | Notes |
+| Field          | Type    | Optional? | Default Value  | Notes |
 |----------------|---------|-----------|----------------|-------|
 | type           | string  | No        | n/a            | Must be "git". |
 | source         | string  | No        | n/a            | The source (e.g., URL) to clone the Git repo from. |
@@ -146,7 +146,7 @@ To maintain portability, users should favor relative paths when creating Path Fi
 In addition to a single copy source, [globs](https://en.wikipedia.org/wiki/Glob_(programming)) are also allowed in the source path (unless disabled).
 Globbing is active by default, and can be disabled on a per-FileSpec basis.
 
-| Argument          | Type    | Optional? | Default Value    | Notes |
+| Field             | Type    | Optional? | Default Value    | Notes |
 |-------------------|---------|-----------|------------------|-------|
 | type              | string  | No        | n/a              | Must be "path". |
 | source            | string  | No        | n/a              | The source of the copy on the local filesystem. |
@@ -177,7 +177,7 @@ Symlinks can point to any type of dirent (not just regular files).
 
 If containment is being enforces, links cannot point outside of the containment directory.
 
-| Argument | Type   | Optional? | Default Value | Notes |
+| Field    | Type   | Optional? | Default Value | Notes |
 |----------|--------|-----------|---------------|-------|
 | type     | string | No        | n/a           | Must be "symlink". |
 | dest     | string | No        | n/a           | Where the link will be created. |
@@ -198,7 +198,7 @@ The following Symlink FileSpec creates a link called `link.txt` and points to a 
 The Text FileSpec creates a UTF-8 encoded text file from provided contents.
 To create binary files (or non-UTF-8 files), use [Base64 FileSpecs](#base64).
 
-| Argument | Type   | Optional? | Default Value | Notes |
+| Field    | Type   | Optional? | Default Value | Notes |
 |----------|--------|-----------|---------------|-------|
 | type     | string | No        | n/a           | Must be "text". |
 | dest     | string | No        | n/a           | Where the file will be created. |
@@ -218,7 +218,7 @@ The following Text FileSpec creates a text file called `abc.txt` with the conten
 
 The URL FileSpec performs an HTTP GET to fetch the provided URL.
 
-| Argument       | Type    | Optional? | Default Value    | Notes |
+| Field          | Type    | Optional? | Default Value    | Notes |
 |----------------|---------|-----------|------------------|-------|
 | type           | string  | No        | n/a              | Must be "url". |
 | source         | string  | No        | n/a              | The source URL to fetch. |
@@ -251,7 +251,7 @@ and `<payload>` is the key piece of information that FileSpec needs.
 Some FileSpec types may be able to infer the type, and therefore only need the payload.
 See the table below for all the supported shorthands.
 
-| Type | Payload Argument | Type Inference |
+| Type | Payload Field    | Type Inference |
 |------|------------------|----------------|
 | dir  | dest             | None           |
 | git  | source           | None           |
@@ -302,24 +302,45 @@ Conflicts are handled in one of three ways: "clobber", "no-clobber", and "infer"
 | Base Dir        | System Path | No        | n/a               | The relative root for created FileSpecs. |
 | Dest Dir        | System Path | No        | n/a               | Where the FileSpecs will be created. |
 | Containment Dir | System Path | Yes       | null              | If supplied, any FileSpec that refers outside of this directory will cause an error. |
-| Clobber         | Boolean     | Yes       | null (infer mode) | Clobber Mode: `true`, No-Clobber Mode: `false`, Infer Mode: `null`. |
+| Clobber         | boolean     | Yes       | null (infer mode) | Clobber Mode: `true`, No-Clobber Mode: `false`, Infer Mode: `null`. |
 
 Implementations may choose their own default values for these arguments.
 Here we will state the default values for this reference implementation.
 
 ### Tests
 
-TEST
+This project provides several collections of test cases that work together with this document to define the behavior of FileSpecs.
+Test files are provided as JSON files (lists of test case objects) in the [/testdata/filelib/spec directory](/testdata/filelib/spec).
 
-Describe test specification.
+The files are as follows:
 
-[/testdata/filelib/spec](edq/filelib/../../testdata/filelib/spec).
+| Name | Test Type | Description |
+|------|-----------|-------------|
+| [filespec-tests-parse.json](/testdata/filelib/spec/filespec-tests-parse.json)                 | parse  | FileSpec parsing tests. |
+| [filespec-tests-create.json](/testdata/filelib/spec/filespec-tests-create.json)               | create | FileSpec creation tests. |
+| [filespec-tests-create-docker.json](/testdata/filelib/spec/filespec-tests-create-docker.json) | create | FileSpec creation tests that require Docker to run. |
 
-### CLI Tools
+Parsing test cases have the following fields:
 
-TEST
+| Field      | Type                   | Optional? | Default Value     | Notes |
+|------------|------------------------|-----------|-------------------|-------|
+| name       | string                 | Yes       | ''                | An optional name for the test (useful for debugging). |
+| error_code | int                    | Yes       | null              | The [FileLib error code](#filelib-errors) for any test that is expected to throw an error. |
+| text       | string                 | No        | n/a               | The text to parse. |
+| expected   | JSON Object (FileSpec) | Yes       | null              | The expected result of parsing. Not required when the test is expected to throw an error. |
 
-edq.cli.filelib.create-specs
+Creation test cases have the following fields:
+
+| Field           | Type                                | Optional? | Default Value | Notes |
+|-----------------|-------------------------------------|-----------|---------------|-------|
+| name            | string                              | Yes       | ''            | An optional name for the test (useful for debugging). |
+| error_code      | int                                 | Yes       | null          | The [FileLib error code](#filelib-errors) for any test that is expected to throw an error. |
+| use_text        | boolean                             | Yes       | true          | If true, parse output files (for comparing against `expected_specs`) as Text FileSpecs, otherwise use Base64. |
+| containment_dir | string or null                      | Yes       | null          | If provided, containment will be checked against this directory. |
+| clobber         | boolean or null                     | Yes       | null          | Sets the clobber/conflict mode for the creation operations. |
+| setup_specs     | JSON Array (JSON Object (FileSpec)) | Yes       | []            | FileSpecs to create before the test case formally starts. Containment will never be checked for these FileSpecs. |
+| specs           | JSON Array (JSON Object (FileSpec)) | Yes       | []            | FileSpecs to create for the context of this test.
+| expected_specs  | JSON Array (JSON Object (FileSpec)) | Yes       | []            | The expected contents of the destination dir after the FileSpecs have been created. Not required when the test is expected to throw an error. |
 
 ## FileLib Errors
 

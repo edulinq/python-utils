@@ -7,6 +7,7 @@ Common utilities used by EduLinq Python projects.
  - [Installation / Requirements](#installation--requirements)
  - [Configuration System](#configuration-system)
    - [Configuration Sources](#configuration-sources)
+ - [FileLib](/edq/filelib)
 
 ## Installation / Requirements
 
