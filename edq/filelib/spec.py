@@ -167,13 +167,17 @@ class FileSpec(abc.ABC, edq.util.serial.DictConverter):
         return self.get_sort_key() < other.get_sort_key()
 
     @staticmethod
-    def parse(raw_text: str, strict_json: bool = True) -> 'FileSpec':
+    def parse(raw_text: typing.Union[str, typing.Dict[str, typing.Any]], strict_json: bool = True) -> 'FileSpec':
         """
         Parse a FileSpec from a string.
 
         Input strings will always be stripped.
         If the input starts with a brace (`{`), it will be parsed as JSON.
         """
+
+        # If the input is a dict and not a string, then the caller probably wanted to use from_dict() instead.
+        if (isinstance(raw_text, dict)):
+            return FileSpec.from_dict(raw_text)
 
         text = edq.util.parse.empty_string_or_null(raw_text, True)
         if (text is None):
@@ -251,7 +255,7 @@ class FileSpec(abc.ABC, edq.util.serial.DictConverter):
             dest_dir: SystemPath,
             containment_dir: typing.Union[SystemPath, None] = None,
             clobber: typing.Union[bool, None] = None,
-            ) -> None:
+            **kwargs: typing.Any) -> None:
         """
         Create a FileSpec in the specified destination directory.
         This is the core operation of a FileSpec.
@@ -430,7 +434,7 @@ class SingleDestFileSpec(FileSpec):  # pylint: disable=abstract-method
             dest_dir: SystemPath,
             containment_dir: typing.Union[SystemPath, None] = None,
             clobber: typing.Union[bool, None] = None,
-            ) -> None:
+            **kwargs: typing.Any) -> None:
         self._create_single(base_dir, None, dest_dir, self.compute_dest_path(dest_dir), containment_dir, clobber)
 
     def compute_dest_path(self, dest_dir: SystemPath) -> SystemPath:
@@ -753,7 +757,7 @@ class PathFileSpec(FileSpec):
             dest_dir: SystemPath,
             containment_dir: typing.Union[SystemPath, None] = None,
             clobber: typing.Union[bool, None] = None,
-            ) -> None:
+            **kwargs: typing.Any) -> None:
         base_dir = os.path.abspath(base_dir)
         dest_dir = os.path.abspath(dest_dir)
 
@@ -813,3 +817,21 @@ def _existing_containment_check(path: SystemPath, containment_dir: typing.Union[
     if (edq.util.dirent.is_dir(path)):
         for dirent in os.listdir(path):
             _existing_containment_check(os.path.join(path, dirent), containment_dir, depth + 1)
+
+def parse_and_create_filespecs(raw_specs: typing.List[str], base_dir: str, dest_dir: str, **kwargs: typing.Any) -> None:
+    """
+    Utility function to parse and create FileSpecs from strings.
+    kwargs will be sent to FileSpec.create().
+    """
+
+    specs = [FileSpec.parse(raw_spec) for raw_spec in raw_specs]
+    create_filespecs(specs, base_dir, dest_dir, **kwargs)
+
+def create_filespecs(specs: typing.List[FileSpec], base_dir: str, dest_dir: str, **kwargs: typing.Any) -> None:
+    """
+    Utility function to create all the provided FileSpecs.
+    kwargs will be sent to FileSpec.create().
+    """
+
+    for spec in specs:
+        spec.create(base_dir, dest_dir, **kwargs)

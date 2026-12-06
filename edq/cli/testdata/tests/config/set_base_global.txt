@@ -1,10 +1,7 @@
 {
     "cli": "edq.cli.config.set",
-    "setup_funcs": [
-        "edq.testing.cli.create_directory_structure",
-    ],
-    "teardown_funcs": [
-        "edq.config.testing.verify_cli_test_config_content",
+    "setup_filespecs": [
+        {"type": "text", "dest": "global.json", "contents": '{"user": "user@test.edulinq.org"}'},
     ],
     "arguments": [
         "pass=password1234",
@@ -12,18 +9,13 @@
         "--config-global", "global.json",
     ],
     "work_dir": "__TEMP_DIR__()",
-    "extra_options": {
-        "directory_structure": [
-            ["global.json", {
-                "user": "user@test.edulinq.org",
-            }],
-        ],
-        "path": "global.json",
-        "data": {
-            'pass': 'password1234',
-            'user': 'user@test.edulinq.org',
-        },
-    },
+    expected_filespecs: [
+        {
+            "contents": "{\n    \"pass\": \"password1234\",\n    \"user\": \"user@test.edulinq.org\"\n}",
+            "dest": "global.json",
+            "type": "text"
+        }
+    ]
 }
 ---
 Wrote 1 config option(s) to: '__TEMP_DIR__(global.json)'.

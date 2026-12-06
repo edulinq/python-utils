@@ -1,19 +1,14 @@
 {
     "cli": "edq.cli.config.encrypt",
+    "setup_filespecs": [
+        {"type": "text", "dest": "some-file.json", "contents": '{"token": "my-token"}'},
+    ],
     "setup_funcs": [
         "edq.config.testing.set_testing_application_config_class",
-        "edq.testing.cli.create_directory_structure",
     ],
     "teardown_funcs": [
         "edq.config.testing.clear_testing_application_config_class",
     ],
-    "extra_options": {
-        "directory_structure": [
-            ["some-file.json", {
-                "token": "my-token",
-            }],
-        ],
-    },
     "arguments": [
         "__TEMP_DIR__(some-file.json)"
     ],

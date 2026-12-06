@@ -1,20 +1,14 @@
 {
     "cli": "edq.cli.config.list",
-    "setup_funcs": [
-        "edq.testing.cli.create_directory_structure",
+    "setup_filespecs": [
+        {"type": "text", "dest": "global.json", "contents": "{}"},
     ],
     "arguments": [
         "--config-global", "global.json",
         "--config", "user=user@test.edulinq.org",
         "--skip-header",
     ],
-    "work_dir": "__TEMP_DIR__()",
-    "extra_options": {
-        "directory_structure": [
-            ["global.json", {
-            }],
-        ],
-    },
+    "work_dir": "__TEMP_DIR__()"
 }
 ---
 user	user@test.edulinq.org

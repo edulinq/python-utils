@@ -1,20 +1,13 @@
 {
     "cli": "edq.cli.config.list",
-    "setup_funcs": [
-        "edq.testing.cli.create_directory_structure",
+    "setup_filespecs": [
+        {"type": "text", "dest": "global.json", "contents": '{"log_level": "DEBUG"}'},
     ],
     "arguments": [
         "--config-global", "global.json",
         "--show-origin",
     ],
-    "work_dir": "__TEMP_DIR__()",
-    "extra_options": {
-        "directory_structure": [
-            ["global.json", {
-                "log_level": "DEBUG",
-            }],
-        ],
-    },
+    "work_dir": "__TEMP_DIR__()"
 }
 ---
 Key	Value	Origin

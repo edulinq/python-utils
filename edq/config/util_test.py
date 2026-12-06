@@ -5,6 +5,7 @@ import edq.config.constants
 import edq.config.settings
 import edq.config.testing
 import edq.config.util
+import edq.filelib.spec
 import edq.testing.unittest
 import edq.util.json
 
@@ -20,7 +21,7 @@ class TestConfigUtils(edq.testing.unittest.BaseTest):
 
         # [(directory structure, rel path, config to write, expected result, error substring), ...]
         test_cases: typing.List[typing.Tuple[
-            typing.List[edq.testing.unittest.DirentSpec],
+            typing.List[edq.filelib.spec.FileSpec],
             str,
             typing.Dict[str, typing.Any],
             typing.Dict[str, typing.Any],
@@ -42,7 +43,7 @@ class TestConfigUtils(edq.testing.unittest.BaseTest):
             # Directory Path
             (
                 [
-                    ('some-dir', []),
+                    edq.filelib.spec.DirFileSpec(dest = 'some-dir'),
                 ],
                 'some-dir',
                 {},
@@ -53,7 +54,7 @@ class TestConfigUtils(edq.testing.unittest.BaseTest):
             # Empty Config
             (
                 [
-                    ('config.json', {}),
+                    edq.filelib.spec.TextFileSpec(dest = 'config.json', contents = '{}'),
                 ],
                 'config.json',
                 {
@@ -68,9 +69,7 @@ class TestConfigUtils(edq.testing.unittest.BaseTest):
             # Non-empty Config
             (
                 [
-                    ('config.json', {
-                        'user': 'user@test.edulinq.org',
-                    }),
+                    edq.filelib.spec.TextFileSpec(dest = 'config.json', contents = '{"user": "user@test.edulinq.org"}'),
                 ],
                 'config.json',
                 {
@@ -86,9 +85,7 @@ class TestConfigUtils(edq.testing.unittest.BaseTest):
             # Non-empty Config (Overwrite)
             (
                 [
-                    ('config.json', {
-                        'user': 'alice@test.edulinq.org',
-                    }),
+                    edq.filelib.spec.TextFileSpec(dest = 'config.json', contents = '{"user": "alice@test.edulinq.org"}'),
                 ],
                 'config.json',
                 {
@@ -102,7 +99,7 @@ class TestConfigUtils(edq.testing.unittest.BaseTest):
         ]
 
         for (i, test_case) in enumerate(test_cases):
-            directory_structure, relpath, config_to_write, expected, error_substring = test_case
+            file_specs, relpath, config_to_write, expected, error_substring = test_case
 
             with self.subTest(msg = f"Case {i}"):
                 base_dir = os.path.join(temp_dir, f"{i:03d}")
@@ -110,7 +107,7 @@ class TestConfigUtils(edq.testing.unittest.BaseTest):
 
                 path = os.path.join(base_dir, relpath)
 
-                edq.testing.unittest.create_directory_structure(directory_structure, base_dir)
+                edq.filelib.spec.create_filespecs(file_specs, base_dir, base_dir)
 
                 previous_work_directory = os.getcwd()
                 os.chdir(base_dir)
@@ -144,7 +141,7 @@ class TestConfigUtils(edq.testing.unittest.BaseTest):
 
         # [(directory structure, rel path, config to remove, expected result, error substring), ...]
         test_cases: typing.List[typing.Tuple[
-            typing.List[edq.testing.unittest.DirentSpec],
+            typing.List[edq.filelib.spec.FileSpec],
             str,
             typing.List[str],
             typing.Dict[str, typing.Any],
@@ -162,7 +159,7 @@ class TestConfigUtils(edq.testing.unittest.BaseTest):
             # Directory Path
             (
                 [
-                    ('some-dir', []),
+                    edq.filelib.spec.DirFileSpec(dest = 'some-dir'),
                 ],
                 'some-dir',
                 [],
@@ -173,9 +170,7 @@ class TestConfigUtils(edq.testing.unittest.BaseTest):
             # Remove No Options
             (
                 [
-                    ('config.json', {
-                        'user': 'user@test.edulinq.org',
-                    }),
+                    edq.filelib.spec.TextFileSpec(dest = 'config.json', contents = '{"user": "user@test.edulinq.org"}'),
                 ],
                 'config.json',
                 [
@@ -190,7 +185,7 @@ class TestConfigUtils(edq.testing.unittest.BaseTest):
             # Empty Config
             (
                 [
-                    ('config.json', {}),
+                    edq.filelib.spec.TextFileSpec(dest = 'config.json', contents = '{}'),
                 ],
                 'config.json',
                 [
@@ -203,10 +198,7 @@ class TestConfigUtils(edq.testing.unittest.BaseTest):
             # Non-empty Config (Remove Single Option)
             (
                 [
-                    ('config.json', {
-                        'user': 'user@test.edulinq.org',
-                        'pass': 'password1234',
-                    }),
+                    edq.filelib.spec.TextFileSpec(dest = 'config.json', contents = '{"user": "user@test.edulinq.org", "pass": "password1234"}'),
                 ],
                 'config.json',
                 [
@@ -221,10 +213,7 @@ class TestConfigUtils(edq.testing.unittest.BaseTest):
             # Non-empty Config (Remove Multiple Options)
             (
                 [
-                    ('config.json', {
-                        'user': 'user@test.edulinq.org',
-                        'pass': 'password1234',
-                    }),
+                    edq.filelib.spec.TextFileSpec(dest = 'config.json', contents = '{"user": "user@test.edulinq.org", "pass": "password1234"}'),
                 ],
                 'config.json',
                 [
@@ -237,7 +226,7 @@ class TestConfigUtils(edq.testing.unittest.BaseTest):
         ]
 
         for (i, test_case) in enumerate(test_cases):
-            directory_structure, relpath, config_to_remove, expected, error_substring = test_case
+            file_specs, relpath, config_to_remove, expected, error_substring = test_case
 
             with self.subTest(msg = f"Case {i}"):
                 base_dir = os.path.join(temp_dir, f"{i:03d}")
@@ -245,7 +234,7 @@ class TestConfigUtils(edq.testing.unittest.BaseTest):
 
                 path = os.path.join(base_dir, relpath)
 
-                edq.testing.unittest.create_directory_structure(directory_structure, base_dir)
+                edq.filelib.spec.create_filespecs(file_specs, base_dir, base_dir)
 
                 previous_work_directory = os.getcwd()
                 os.chdir(base_dir)

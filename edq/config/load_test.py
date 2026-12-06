@@ -6,6 +6,7 @@ import edq.config.constants
 import edq.config.load
 import edq.config.settings
 import edq.config.testing
+import edq.filelib.spec
 import edq.testing.unittest
 import edq.util.dirent
 import edq.util.serial
@@ -37,7 +38,7 @@ class TestLoadConfig(edq.testing.unittest.BaseTest):
         # [(test case label, directory structure, cli arguments, env variables, expected raw config, expected sources, error substring), ...]
         test_cases: typing.List[typing.Tuple[
             str,
-            typing.List[edq.testing.unittest.DirentSpec],
+            typing.List[edq.filelib.spec.FileSpec],
             typing.Dict[str, edq.util.serial.PODType],
             typing.Dict[str, str],
             typing.Dict[str, edq.util.serial.PODType],
@@ -57,9 +58,7 @@ class TestLoadConfig(edq.testing.unittest.BaseTest):
             (
                 'Project - Base',
                 [
-                    ('edq-testing.json', {
-                        'user': 'user@test.edulinq.org',
-                    }),
+                    edq.filelib.spec.TextFileSpec(dest = 'edq-testing.json', contents = '{"user": "user@test.edulinq.org"}'),
                 ],
                 {},
                 {},
@@ -77,9 +76,7 @@ class TestLoadConfig(edq.testing.unittest.BaseTest):
             (
                 'Global - Base',
                 [
-                    ('global.json', {
-                        'user': 'user@test.edulinq.org',
-                    }),
+                    edq.filelib.spec.TextFileSpec(dest = 'global.json', contents = '{"user": "user@test.edulinq.org"}'),
                 ],
                 {},
                 {},
@@ -115,9 +112,7 @@ class TestLoadConfig(edq.testing.unittest.BaseTest):
             (
                 'CLI File - Base',
                 [
-                    ('foo.json', {
-                        'user': 'user@test.edulinq.org',
-                    }),
+                    edq.filelib.spec.TextFileSpec(dest = 'foo.json', contents = '{"user": "user@test.edulinq.org"}'),
                 ],
                 {
                     edq.config.constants.CONFIG_PATHS_KEY: ['foo.json'],
@@ -175,14 +170,8 @@ class TestLoadConfig(edq.testing.unittest.BaseTest):
             (
                 'CLI File - Multiple',
                 [
-                    ('foo.json', {
-                        'a': 'A - foo',
-                        'b': 'B - foo',
-                    }),
-                    ('bar.json', {
-                        'b': 'B - bar',
-                        'c': 'C - bar',
-                    }),
+                    edq.filelib.spec.TextFileSpec(dest = 'foo.json', contents = '{"a": "A - foo", "b": "B - foo"}'),
+                    edq.filelib.spec.TextFileSpec(dest = 'bar.json', contents = '{"b": "B - bar", "c": "C - bar"}'),
                 ],
                 {
                     edq.config.constants.CONFIG_PATHS_KEY: [
@@ -244,15 +233,9 @@ class TestLoadConfig(edq.testing.unittest.BaseTest):
             (
                 'Many Sources',
                 [
-                    ('edq-testing.json', {
-                        'key': 'project',
-                    }),
-                    ('global.json', {
-                        'key': 'global',
-                    }),
-                    ('foo.json', {
-                        'key': 'cli file',
-                    }),
+                    edq.filelib.spec.TextFileSpec(dest = 'edq-testing.json', contents = '{"key": "project"}'),
+                    edq.filelib.spec.TextFileSpec(dest = 'global.json', contents = '{"key": "global"}'),
+                    edq.filelib.spec.TextFileSpec(dest = 'foo.json', contents = '{"key": "cli file"}'),
                 ],
                 {
                     edq.config.constants.CONFIG_PATHS_KEY: [
@@ -283,7 +266,7 @@ class TestLoadConfig(edq.testing.unittest.BaseTest):
             (
                 'Error - Malformed JSON',
                 [
-                    ('edq-testing.json', 'Not JSON.'),
+                    edq.filelib.spec.TextFileSpec(dest = 'edq-testing.json', contents = 'Not JSON'),
                 ],
                 {},
                 {},
@@ -306,7 +289,7 @@ class TestLoadConfig(edq.testing.unittest.BaseTest):
         ]
 
         for (i, test_case) in enumerate(test_cases):
-            (test_case_label, directory_structure, cli_arguments, env_variables, expected_raw_config, expected_sources, error_substring) = test_case
+            (test_case_label, file_specs, cli_arguments, env_variables, expected_raw_config, expected_sources, error_substring) = test_case
 
             with self.subTest(msg = f"Case {i} ('{test_case_label}'):"):
                 # Each test gets its own directory.
@@ -314,7 +297,7 @@ class TestLoadConfig(edq.testing.unittest.BaseTest):
                 edq.util.dirent.mkdir(base_dir)
 
                 # Create the directory structure.
-                edq.testing.unittest.create_directory_structure(directory_structure, base_dir)
+                edq.filelib.spec.create_filespecs(file_specs, base_dir, base_dir)
 
                 # Set environmental variables.
                 edq.config.testing.clear_env()

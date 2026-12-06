@@ -29,6 +29,8 @@ import re
 import sys
 import typing
 
+import edq.filelib.spec
+import edq.filelib.util
 import edq.testing.asserts
 import edq.testing.unittest
 import edq.util.dirent
@@ -74,6 +76,7 @@ class CLITestInfo:
             data_dir: str,
             temp_dir: str,
             work_dir: typing.Union[str, None] = None,
+            setup_filespecs: typing.Union[typing.List[typing.Union[str, typing.Dict[str, typing.Any]]], None] = None,
             setup_funcs: typing.Union[typing.List[str], str, None] = None,
             teardown_funcs: typing.Union[typing.List[str], str, None] = None,
             cli: typing.Union[str, None] = None,
@@ -84,6 +87,8 @@ class CLITestInfo:
             stderr_assertion_func: typing.Union[str, None] = None,
             expected_stdout: str = '',
             expected_stderr: str = '',
+            expected_filespecs: typing.Union[typing.List[typing.Union[str, typing.Dict[str, typing.Any]]], None] = None,
+            expected_filespecs_use_text: bool = True,
             split_stdout_stderr: bool = False,
             strip_error_output: bool = True,
             extra_options: typing.Union[typing.Dict[str, typing.Any], None] = None,
@@ -134,6 +139,15 @@ class CLITestInfo:
 
         self.work_dir: str = work_dir
         """ The directory the test runs from. """
+
+        if (setup_filespecs is None):
+            setup_filespecs = []
+
+        self.setup_filespecs: typing.List[edq.filelib.spec.FileSpec] = [edq.filelib.spec.FileSpec.parse(raw_spec) for raw_spec in setup_filespecs]
+        """
+        FileSpecs to create in the temp dir before any setup funcs are called.
+        The data dir will be used as the base dir.
+        """
 
         self.setup_funcs: typing.List[SetupTeardownFunction] = []
         """ The functions to run before the test to setup. """
@@ -193,6 +207,22 @@ class CLITestInfo:
 
         self.expected_stderr: str = expected_stderr
         """ The expected stderr. """
+
+        parsed_expected_filespecs = None
+        if (expected_filespecs is not None):
+            parsed_expected_filespecs = [edq.filelib.spec.FileSpec.parse(raw_spec) for raw_spec in expected_filespecs]
+
+        self.expected_filespecs: typing.Union[typing.List[edq.filelib.spec.FileSpec], None] = parsed_expected_filespecs
+        """
+        The expected state if the temp dir when the test completes.
+        An empty list indicates that the dir should be empty,
+        while a None indicates that no check should be preformed.
+
+        Created with edq.filelib.util.dir_to_filespecs().
+        """
+
+        self.expected_filespecs_use_text: bool = expected_filespecs_use_text
+        """ Use text when creating expected FileSpecs. """
 
         if (error and strip_error_output):
             self.expected_stdout = self.expected_stdout.strip()
@@ -382,6 +412,9 @@ def _get_test_method(test_name: str, path: str, data_dir: str) -> typing.Callabl
         if (test_info.should_skip()):
             self.skipTest(test_info.skip_message())
 
+        for spec in test_info.setup_filespecs:
+            spec.create(test_info.data_dir, test_info.temp_dir)
+
         for setup_func in test_info.setup_funcs:
             setup_func(self, test_info)
 
@@ -398,6 +431,8 @@ def _get_test_method(test_name: str, path: str, data_dir: str) -> typing.Callabl
         previous_work_directory = os.getcwd()
         os.chdir(test_info.work_dir)
 
+        result_specs = None
+
         try:
             with contextlib.redirect_stdout(io.StringIO()) as stdout_output:
                 with contextlib.redirect_stderr(io.StringIO()) as stderr_output:
@@ -405,6 +440,9 @@ def _get_test_method(test_name: str, path: str, data_dir: str) -> typing.Callabl
 
             stdout_text = stdout_output.getvalue()
             stderr_text = stderr_output.getvalue()
+
+            if (test_info.expected_filespecs is not None):
+                result_specs = edq.filelib.util.dir_to_filespecs(test_info.temp_dir, use_text = test_info.expected_filespecs_use_text)
 
             if (test_info.error):
                 self.fail(f"No error was not raised when one was expected ('{str(test_info.expected_stdout)}').")
@@ -439,6 +477,9 @@ def _get_test_method(test_name: str, path: str, data_dir: str) -> typing.Callabl
         if (test_info.stderr_assertion_func is not None):
             test_info.stderr_assertion_func(self, test_info.expected_stderr, stderr_text)
 
+        if ((test_info.expected_filespecs is not None) and (result_specs is not None)):
+            self.assertJSONListEqual(sorted(test_info.expected_filespecs), sorted(result_specs))
+
     return __method
 
 def add_test_paths(target_class: type, data_dir: str, paths: typing.List[str],
@@ -472,43 +513,6 @@ def discover_test_cases(target_class: type, test_cases_dir: str, data_dir: str,
 
     paths = list(sorted(glob.glob(os.path.join(test_cases_dir, "**", "*.txt"), recursive = True)))
     add_test_paths(target_class, data_dir, paths, test_method_wrapper = test_method_wrapper)
-
-def setup_teardown_copy(
-    test: edq.testing.unittest.BaseTest,
-    test_info: CLITestInfo,
-    ) -> None:
-    """
-    A setup/teardown function for copying dirents.
-
-    Will read copy operands from the list `test_info.extra_options['copy']` as two-item tuples (source, dest).
-    Paths should be absolute or relative to the test's work dir and use POSIX-style path separators.
-    """
-
-    for (source, dest) in test_info.extra_options.get('copy', []):
-        source = test_info._process_text(source)
-        dest = test_info._process_text(dest)
-
-        source = os.sep.join(source.split('/'))
-        if (not os.path.isabs(source)):
-            source = os.path.join(test_info.work_dir, source)
-
-        dest = os.sep.join(dest.split('/'))
-        if (not os.path.isabs(dest)):
-            dest = os.path.join(test_info.work_dir, dest)
-
-        edq.util.dirent.copy(source, dest)
-
-def create_directory_structure(
-        test: edq.testing.unittest.BaseTest,
-        test_info: CLITestInfo,
-        ) -> None:
-    """
-    A version of edq.testing.unittest.create_directory_structure() callable from a CLI test.
-    The test's temp dir will be used as the base dir,
-    and 'directory_structure' on the extra options will be used as the spec.
-    """
-
-    edq.testing.unittest.create_directory_structure(test_info.extra_options.get('directory_structure', []), test_info.temp_dir)
 
 def check_paths_or_skip(
         test: edq.testing.unittest.BaseTest,

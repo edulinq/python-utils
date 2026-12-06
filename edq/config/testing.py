@@ -40,19 +40,6 @@ def clear_env() -> None:
         if (key.startswith(edq.config.settings.get_env_prefix())):
             os.environ.pop(key, None)
 
-def verify_cli_test_config_content(
-        test: edq.testing.unittest.BaseTest,
-        test_info: edq.testing.cli.CLITestInfo,
-        ) -> None:
-    """ Verify the contents of a config file created by a CLI test. """
-
-    path = os.path.join(test_info.work_dir, *test_info.extra_options["path"].split('/'))
-
-    data_actual = edq.util.json.load_path(path)
-    data_expected = test_info.extra_options["data"]
-
-    test.assertJSONDictEqual(data_expected, data_actual)
-
 def set_testing_application_config_class(
         test: edq.testing.unittest.BaseTest,
         test_info: edq.testing.cli.CLITestInfo,
