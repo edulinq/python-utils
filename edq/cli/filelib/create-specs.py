@@ -23,6 +23,8 @@ def run_cli(args: argparse.Namespace) -> int:
     for spec in specs:
         spec.create(args.base_dir, args.dest_dir, containment_dir = args.containment_dir, clobber = clobber)
 
+    print(f"Created {len(specs)} FileSpecs.")
+
     return 0
 
 def main() -> int:

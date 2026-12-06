@@ -1,0 +1,12 @@
+{
+    "cli": "edq.cli.filelib.create-specs",
+    "arguments": [
+        '{"type": "text", "dest": "abc.txt", "contents": "abc"}',
+    ],
+    "work_dir": "__TEMP_DIR__()",
+    "expected_filespecs": [
+        {"type": "text", "dest": "abc.txt", "contents": "abc"},
+    ],
+}
+---
+Created 1 FileSpecs.
