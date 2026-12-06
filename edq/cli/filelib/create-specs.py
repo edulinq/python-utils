@@ -21,7 +21,7 @@ def run_cli(args: argparse.Namespace) -> int:
         specs.append(edq.filelib.spec.FileSpec.parse(raw_spec))
 
     for spec in specs:
-        spec.create(args.base_dir, args.dest_dir, containment_dir = args.containment_dir, clobber = args.clobber)
+        spec.create(args.base_dir, args.dest_dir, containment_dir = args.containment_dir, clobber = clobber)
 
     return 0
 

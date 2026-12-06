@@ -1,8 +1,8 @@
 # FileLib
 
 The [edq.filelib](/edq/filelib) package is an implementation of our FileLib specification.
-This includes tools to portably specify/define file and file contents ([FileSpecs](#file-specifications--filespecs)),
-and tools to portably define operations on files ([FileOps](#file-operations--fileops)).
+This includes tools to portably specify/define file and file contents ([FileSpecs](#file-specifications-filespecs)),
+and tools to portably define operations on files ([FileOps](#file-operations-fileops)).
 
 CLI tools for this library can be found at `edq.cli.filelib`.
 For details about these, run:
@@ -157,7 +157,7 @@ Globbing is active by default, and can be disabled on a per-FileSpec basis.
 Because of globbing, the name of the created dirents may be unexpected.
 The results of globbing will be processed independently in lexicographic order.
 This means that earlier dirents may get overridden (if a file) or used as a parent (if a dir).
-See the [Conflict Behavior Section](#conflict-behavior) for more information.
+See the [FileSpec Creation section](#filespec-creation) for more information.
 
 The following Path FileSpec copies all text files from the parent into the current directory.
 
@@ -257,6 +257,8 @@ See the table below for all the supported shorthands.
 | git  | source           | None           |
 | path | source           | Any shorthand that does not have a type and has not been inferred as another type will be treated as a path. |
 | url  | source           | Any shorthand that starts with `http://` or `https://` is treated as a url. |
+
+Below are some examples of shorthand.
 
 | Shorthand                                                                  | Equivalent JSON |
 |----------------------------------------------------------------------------|-----------------|
