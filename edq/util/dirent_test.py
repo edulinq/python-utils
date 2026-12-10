@@ -1330,6 +1330,48 @@ class TestDirent(edq.testing.unittest.BaseTest):
                 actual = edq.util.dirent.contains_path_or_self(parent, path, follow_symlinks = follow_symlinks)
                 self.assertEqual(expected, actual)
 
+    def test_get_root_base(self) -> None:
+        """ Test the base functionality of get_root(). """
+
+        # [(path, expected), ...]
+        test_cases: typing.List[typing.Tuple[
+            str,
+            str,
+        ]] = [
+            (
+                '/',
+                '/',
+            ),
+            (
+                '.',
+                '/',
+            ),
+            (
+                '/a/b.txt',
+                '/',
+            ),
+        ]
+
+        # Windows will have different hashes.
+        if (sys.platform == 'win32'):
+            test_cases = [
+                (
+                    'C:\\',
+                    'c:\\',
+                ),
+                (
+                    'C:\\a\b.txt',
+                    'c:\\',
+                ),
+            ]
+
+        for (i, test_case) in enumerate(test_cases):
+            (path, expected) = test_case
+
+            with self.subTest(msg = f"Case {i}):"):
+                actual = edq.util.dirent.get_root(path)
+                self.assertEqual(expected, actual)
+
     def _prep_temp_dir(self) -> str:
         return create_test_dir('edq_test_dirent_')
 

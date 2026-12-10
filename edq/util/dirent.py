@@ -94,6 +94,25 @@ def get_temp_dir(prefix: str = '', suffix: str = '', rm: bool = True) -> str:
     mkdir(path)
     return path
 
+def get_root(raw_path: str = '.') -> str:
+    """
+    Get the root element for the given path.
+    For this function, the root elelement is defined as the parent which is its own parent.
+    """
+
+    path = normalize_path(raw_path)
+
+    parent_path = path
+    for _ in range(DEPTH_LIMIT):
+        new_parent_path = os.path.dirname(parent_path)
+        if (parent_path == new_parent_path):
+            # We have reached root (are our own parent).
+            return parent_path
+
+        parent_path = new_parent_path
+
+    raise ValueError("Depth limit reached.")
+
 def mkdir(raw_path: str) -> None:
     """
     Make a directory (including any required parent directories).
