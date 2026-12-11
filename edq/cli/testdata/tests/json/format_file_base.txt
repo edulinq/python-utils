@@ -1,0 +1,16 @@
+{
+    "cli": "edq.cli.json.format",
+    "setup_filespecs": [
+        {"type": "text", "dest": "test.json", "contents": '{"z": 1.2, "a": 1, "b": "abc"}'},
+    ],
+    "arguments": [
+        "test.json",
+    ],
+    "work_dir": "__TEMP_DIR__()"
+}
+---
+{
+    "a": 1,
+    "b": "abc",
+    "z": 1.2
+}

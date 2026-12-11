@@ -1,0 +1,15 @@
+{
+    "cli": "edq.cli.json.format",
+    "setup_filespecs": [
+        {"type": "text", "dest": "test.json", "contents": "{'a': 1}"},
+    ],
+    "arguments": [
+        "test.json",
+        "--strict",
+    ],
+    "work_dir": "__TEMP_DIR__()",
+    "stdout_assertion_func": "edq.testing.asserts.contains",
+    "error": true
+}
+---
+Expecting property name enclosed in double quotes
