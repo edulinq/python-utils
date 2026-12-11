@@ -1,0 +1,16 @@
+{
+    "cli": "edq.cli.json.format",
+    "setup_filespecs": [
+        {"type": "base64", "dest": "test.json.gz", "contents": 'H4sIAAAAAAAAA6tWqlKyUjDUM9JRUEoEsYB0EpBWSkxKVqrlAgBPh8hSHwAAAA=='},
+    ],
+    "arguments": [
+        "test.json.gz",
+    ],
+    "work_dir": "__TEMP_DIR__()"
+}
+---
+{
+    "a": 1,
+    "b": "abc",
+    "z": 1.2
+}
