@@ -140,6 +140,72 @@ class TestFileSpec(edq.testing.unittest.BaseTest):
 
         common_test_create_base(self, TEST_CASES_CREATE_PATH)
 
+    def test_get_alias_base(self) -> None:
+        """ Test getting the alias for a FileSpec. """
+
+        test_cases = [
+            # Base64
+            (
+                edq.filelib.spec.Base64FileSpec(dest = 'test.txt', contents = 'QUJDREVGRwo='),
+                'Base64[QUJDREVGRwo=]',
+            ),
+            (
+                edq.filelib.spec.Base64FileSpec(dest = 'test.txt', contents = 'QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVoK'),
+                'Base64[QUJDREVGR0hJSktM]',
+            ),
+
+            # Dir
+            (
+                edq.filelib.spec.DirFileSpec(dest = 'test'),
+                'test',
+            ),
+
+            # Git
+            (
+                edq.filelib.spec.GitFileSpec(source = 'https://test.edulinq.org/abc.git'),
+                'https://test.edulinq.org/abc.git',
+            ),
+
+            # SymLink
+            (
+                edq.filelib.spec.SymlinkFileSpec(target = "target.txt", dest = "abc.txt"),
+                'abc.txt -> target.txt',
+            ),
+
+            # Text
+            (
+                edq.filelib.spec.TextFileSpec(dest = 'test.txt', contents = 'abc'),
+                'Text[abc]',
+            ),
+            (
+                edq.filelib.spec.TextFileSpec(dest = 'test.txt', contents = 'abcdefghijklmnopqrstuvwxyz'),
+                'Text[abcdefghijklmnop]',
+            ),
+
+            # URL
+            (
+                edq.filelib.spec.URLFileSpec(source = 'http://test.edulinq.org/abc.html'),
+                'http://test.edulinq.org/abc.html',
+            ),
+
+            # Path
+            (
+                edq.filelib.spec.PathFileSpec(source = 'abc.txt'),
+                'abc.txt',
+            ),
+            (
+                edq.filelib.spec.PathFileSpec(source = '*.txt'),
+                '*.txt',
+            ),
+        ]
+
+        for (i, test_case) in enumerate(test_cases):
+            (spec, expected) = test_case
+
+            with self.subTest(msg = f"Case {i} ('{expected}'):"):
+                actual = spec.get_alias()
+                self.assertEqual(expected, actual)
+
 def common_test_create_base(
         test: edq.testing.unittest.BaseTest,
         test_cases_path: str,

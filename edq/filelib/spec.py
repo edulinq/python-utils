@@ -163,6 +163,21 @@ class FileSpec(abc.ABC, edq.util.serial.DictConverter):
         All FileSpecs will sort using this singular key (even when the types do not match.
         """
 
+    @abc.abstractmethod
+    def get_alias(self) -> str:
+        """
+        Get a short/loose string representation for this FileSpec.
+        The returned string may not be a full representation of the FileSpec
+        (i.e., it may not be able to be re-created from it),
+        this is mainly for giving rough information to the user.
+        """
+
+    @abc.abstractmethod
+    def set_dest(self, new_dest: typing.Union[str, None]):
+        """
+        Set the destination for this spec.
+        """
+
     def __lt__(self, other: 'FileSpec') -> bool:  # type: ignore[override]
         return self.get_sort_key() < other.get_sort_key()
 
@@ -407,19 +422,29 @@ class SingleDestFileSpec(FileSpec):  # pylint: disable=abstract-method
             **kwargs: typing.Any) -> None:
         super().__init__(**kwargs)
 
-        dest = edq.util.parse.empty_string_or_null(dest, True)
-
-        if (dest is None):
-            dest = self.resolve_dest()
-
-        if (dest is None):
-            dest = ''
-
-        self.dest: SerialPath = dest
+        self.dest: SerialPath = self._compute_dest(dest)
         """ A POSIX-style path pointing to where this FileSpec should write its data. """
 
     def get_sort_key(self) -> str:
         return self.dest
+
+    def set_dest(self, new_dest: typing.Union[str, None]):
+        self.dest = self._compute_dest(new_dest)
+
+    def _compute_dest(self, new_dest: typing.Union[str, None]):
+        """
+        Compute the dest we should set based on the input.
+        """
+
+        new_dest = edq.util.parse.empty_string_or_null(new_dest, True)
+
+        if (new_dest is None):
+            new_dest = self.resolve_dest()
+
+        if (new_dest is None):
+            new_dest = ''
+
+        return new_dest
 
     def resolve_dest(self) -> typing.Union[SerialPath, None]:
         """
@@ -460,6 +485,9 @@ class Base64FileSpec(SingleDestFileSpec):
 
         self.contents: str = contents
 
+    def get_alias(self) -> str:
+        return f"Base64[{self.contents[:16]}]"
+
     def _create(self,
             base_dir: SystemPath,
             source_info: typing.Union[str, None],
@@ -486,6 +514,9 @@ class DirFileSpec(SingleDestFileSpec):
 
         edq.util.dirent.remove(dest_path)
         return dest_path
+
+    def get_alias(self) -> str:
+        return self.dest
 
     def _create(self,
             base_dir: SystemPath,
@@ -536,6 +567,9 @@ class GitFileSpec(SingleDestFileSpec):
 
         super().__init__(**kwargs)
 
+    def get_alias(self) -> str:
+        return self.source
+
     def resolve_dest(self) -> typing.Union[SerialPath, None]:
         if (self.source is None):
             return None
@@ -585,6 +619,9 @@ class SymlinkFileSpec(SingleDestFileSpec):
         self.target: SerialPath = target
         """ The POSIX-style target of the link. """
 
+    def get_alias(self) -> str:
+        return f"{self.dest} -> {self.target}"
+
     def _create(self,
             base_dir: SystemPath,
             source_info: typing.Union[str, None],
@@ -619,6 +656,9 @@ class TextFileSpec(SingleDestFileSpec):
             contents = ''
 
         self.contents: str = contents
+
+    def get_alias(self) -> str:
+        return f"Text[{self.contents[:16]}]"
 
     def _create(self,
             base_dir: SystemPath,
@@ -657,6 +697,9 @@ class URLFileSpec(SingleDestFileSpec):
         """ The password to use in HTTP basic auth. """
 
         super().__init__(**kwargs)
+
+    def get_alias(self) -> str:
+        return self.source
 
     def resolve_dest(self) -> typing.Union[SerialPath, None]:
         if (self.source is None):
@@ -722,8 +765,14 @@ class PathFileSpec(FileSpec):
 
         super().__init__(**kwargs)
 
+    def get_alias(self) -> str:
+        return self.source
+
     def get_sort_key(self) -> str:
         return f"{self.dest}::{self.source}"
+
+    def set_dest(self, new_dest: typing.Union[str, None]):
+        self.dest = edq.util.parse.empty_string_or_null(new_dest, True)
 
     def infer_conflict_action(self, source_info: typing.Union[str, None], dest_path: SystemPath) -> typing.Union[SystemPath, None]:
         new_dest_name = None
