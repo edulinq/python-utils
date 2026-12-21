@@ -251,6 +251,38 @@ class TestTime(edq.testing.unittest.BaseTest):
                 edq.util.time.Timestamp(1230000000000),
                 None,
             ),
+            (
+                1.5,
+                edq.util.time.Timestamp(1500),
+                None,
+            ),
+            (
+                '1.5',
+                edq.util.time.Timestamp(1500),
+                None,
+            ),
+            (
+                123.0,
+                edq.util.time.Timestamp(123000),
+                None,
+            ),
+            (
+                1230000000.5,
+                edq.util.time.Timestamp(1230000000500),
+                None,
+            ),
+
+            # Float - MSecs
+            (
+                1230000000000.0,
+                edq.util.time.Timestamp(1230000000000),
+                None,
+            ),
+            (
+                '1230000000000.0',
+                edq.util.time.Timestamp(1230000000000),
+                None,
+            ),
 
             # String
             (
