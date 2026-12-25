@@ -167,7 +167,9 @@ class Timestamp(int, edq.util.serial.PODConverter):  # type: ignore[misc]
         Try to parse a timestamp out of a value.
         Empty values will get zero timestamps.
         Purely digit strings will be converted to ints and treated as UNIX times.
-        Floats will be considered UNIX epoch seconds and converted to milliseconds.
+        Floats (and float strings) smaller than the seconds threshold will be considered UNIX epoch seconds
+        and converted to milliseconds (keeping millisecond precision).
+        Larger floats will have their units guessed the same way as ints.
         Other strings will be attempted to be parsed with datetime.fromisoformat().
 
         If a value, but not a timezone, was parsed,
@@ -189,12 +191,8 @@ class Timestamp(int, edq.util.serial.PODConverter):  # type: ignore[misc]
         if (isinstance(value, Timestamp)):
             return value
 
-        # Floats are assumed to be epoch seconds.
-        if (isinstance(value, float)):
-            value = int(1000 * value)
-
-        # At this point, we only want to be dealing with strings or ints.
-        if (not isinstance(value, (int, str))):
+        # At this point, we only want to be dealing with strings, floats, or ints.
+        if (not isinstance(value, (int, float, str))):
             value = str(value)
 
         # Check for string specifics.
@@ -206,9 +204,19 @@ class Timestamp(int, edq.util.serial.PODConverter):  # type: ignore[misc]
 
             # Check for digit or float strings.
             if (re.match(r'^\d+\.\d+$', value) is not None):
-                value = int(1000 * float(value))
+                value = float(value)
             elif (re.match(r'^\d+$', value) is not None):
                 value = int(value)
+
+        # Floats in the seconds range are epoch seconds.
+        # Convert them directly so they are not guessed as seconds a second time
+        # (which would multiply them by 1000 twice).
+        # Larger floats are treated just like ints.
+        if (isinstance(value, float)):
+            if (value < UNIXTIME_THRESHOLD_SECS):
+                return Timestamp(int(1000 * value))
+
+            value = int(value)
 
         if (isinstance(value, int)):
 		    # Use reasonable thresholds to guess the units of the value (sec, msec, usec, nsec).
