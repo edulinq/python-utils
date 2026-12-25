@@ -2,4 +2,4 @@
 General Python tools used by several EduLinq projects.
 """
 
-__version__ = '1.1.2'
+__version__ = '1.1.3'
