@@ -124,13 +124,19 @@ def get_default_parser(description: str,
         include_config: bool = True,
         include_net: bool = False,
         config_options: typing.Union[typing.Dict[str, typing.Any], None] = None,
+        argparse_options: typing.Union[typing.Dict[str, typing.Any], None] = None,
         ) -> Parser:
     """ Get a parser with the requested default callbacks already attached. """
 
     if (config_options is None):
         config_options = {}
 
-    parser = Parser(description = description)
+    if (argparse_options is None):
+        argparse_options = {}
+
+    argparse_options['description'] = description
+
+    parser = Parser(**argparse_options)
 
     if (version is not None):
         parser.add_argument('--version',
