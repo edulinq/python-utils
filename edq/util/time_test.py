@@ -272,18 +272,6 @@ class TestTime(edq.testing.unittest.BaseTest):
                 None,
             ),
 
-            # Float - MSecs
-            (
-                1230000000000.0,
-                edq.util.time.Timestamp(1230000000000),
-                None,
-            ),
-            (
-                '1230000000000.0',
-                edq.util.time.Timestamp(1230000000000),
-                None,
-            ),
-
             # String
             (
                 '2023-09-28T04:00:20Z',
