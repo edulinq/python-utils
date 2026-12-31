@@ -207,6 +207,11 @@ class TestTime(edq.testing.unittest.BaseTest):
                 None,
             ),
             (
+                -123,
+                edq.util.time.Timestamp(-123000),
+                None,
+            ),
+            (
                 1230000000,
                 edq.util.time.Timestamp(1230000000000),
                 None,
@@ -218,11 +223,21 @@ class TestTime(edq.testing.unittest.BaseTest):
                 edq.util.time.Timestamp(1230000000000),
                 None,
             ),
+            (
+                -1230000000000,
+                edq.util.time.Timestamp(-1230000000000),
+                None,
+            ),
 
             # Int - USecs
             (
                 1230000000000000,
                 edq.util.time.Timestamp(1230000000000),
+                None,
+            ),
+            (
+                -1230000000000000,
+                edq.util.time.Timestamp(-1230000000000),
                 None,
             ),
 
@@ -232,11 +247,21 @@ class TestTime(edq.testing.unittest.BaseTest):
                 edq.util.time.Timestamp(1230000000000),
                 None,
             ),
+            (
+                -1230000000000000000,
+                edq.util.time.Timestamp(-1230000000000),
+                None,
+            ),
 
             # Int - String
             (
                 '1230000000',
                 edq.util.time.Timestamp(1230000000000),
+                None,
+            ),
+            (
+                '-1230000000',
+                edq.util.time.Timestamp(-1230000000000),
                 None,
             ),
 
@@ -259,6 +284,11 @@ class TestTime(edq.testing.unittest.BaseTest):
             (
                 '1.5',
                 edq.util.time.Timestamp(1500),
+                None,
+            ),
+            (
+                '-1.5',
+                edq.util.time.Timestamp(-1500),
                 None,
             ),
             (
